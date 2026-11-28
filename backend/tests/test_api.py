@@ -1,27 +1,6 @@
 import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
-from sqlalchemy.pool import StaticPool
-from app.database import Base, get_db
-from app.main import app
 
 PAYLOAD = {"invoice_number": "INV-001", "vendor_name": "Demo Cloud Services", "amount_minor": 2500000, "currency": "INR", "due_date": "2026-12-15"}
-
-@pytest.fixture
-def client():
-    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
-    Base.metadata.create_all(engine)
-    def test_db():
-        with Session(engine) as session:
-            yield session
-    app.dependency_overrides[get_db] = test_db
-    try:
-        with TestClient(app) as test_client:
-            yield test_client
-    finally:
-        app.dependency_overrides.clear()
-        engine.dispose()
 
 def test_health(client):
     assert client.get("/health").json() == {"status": "ok"}
