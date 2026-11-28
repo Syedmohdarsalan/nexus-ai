@@ -5,9 +5,10 @@ import re
 from collections import Counter
 from datetime import date
 
-from pydantic import BaseModel, ValidationError, field_validator
+from pydantic import BaseModel, Field, ValidationError, field_validator
 from pydantic_core import PydanticCustomError
 
+from .models import invoice_identity
 from .schemas import InvoiceCreate
 
 
@@ -37,17 +38,10 @@ class RejectedInvoice(BaseModel):
     issues: list[RowIssue]
 
 
-class CsvPreview(BaseModel):
-    filename: str
-    total_invoices: int
-    valid_count: int
-    rejected_count: int
-    valid_invoices: list[InvoiceCreate]
-    rejected_invoices: list[RejectedInvoice]
-
-
-class _CsvInvoice(InvoiceCreate):
+class ValidCsvInvoice(InvoiceCreate):
     """Convert CSV text before applying the shared invoice validation rules."""
+
+    row: int = Field(exclude=True)
 
     @field_validator("amount_minor", mode="before")
     @classmethod
@@ -70,6 +64,15 @@ class _CsvInvoice(InvoiceCreate):
             except ValueError:
                 pass
         raise PydanticCustomError("invalid_date", "Enter a valid calendar date in YYYY-MM-DD format.")
+
+
+class CsvPreview(BaseModel):
+    filename: str
+    total_invoices: int
+    valid_count: int
+    rejected_count: int
+    valid_invoices: list[ValidCsvInvoice]
+    rejected_invoices: list[RejectedInvoice]
 
 
 def _records(text: str):
@@ -121,7 +124,7 @@ def preview_invoices_csv(filename: str, content: bytes) -> CsvPreview:
     _validate_header(header)
     invoice_number_index = header.index("invoice_number")
     first_seen: dict[tuple[str, str], int] = {}
-    valid: list[InvoiceCreate] = []
+    valid: list[ValidCsvInvoice] = []
     rejected: list[RejectedInvoice] = []
 
     for count, (row, cells) in enumerate(records, start=1):
@@ -133,14 +136,14 @@ def preview_invoices_csv(filename: str, content: bytes) -> CsvPreview:
             issues = [RowIssue(field=None, code="column_count", message=message)]
         else:
             try:
-                invoice = _CsvInvoice.model_validate(dict(zip(header, cells)))
+                invoice = ValidCsvInvoice(row=row, **dict(zip(header, cells)))
             except ValidationError as exc:
                 issues = [
                     RowIssue(field=error["loc"][0], code=error["type"], message=error["msg"])
                     for error in exc.errors(include_url=False, include_input=False)
                 ]
             else:
-                key = (invoice.vendor_name.casefold(), invoice.invoice_number.casefold())
+                key = invoice_identity(invoice.vendor_name, invoice.invoice_number)
                 if key not in first_seen:
                     first_seen[key] = row
                     valid.append(invoice)

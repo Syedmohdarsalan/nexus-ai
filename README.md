@@ -1,7 +1,7 @@
 # NEXUS AI
 The Intelligent Financial Operations & Autonomous Payment Platform.
 
-The local FastAPI backend stores individual invoices and previews CSV uploads. Use synthetic data and keep the unauthenticated development server on localhost.
+The local FastAPI backend accepts individual invoices, previews CSV uploads and imports validated invoices into SQLite for review. Use synthetic data and keep the unauthenticated development server on localhost.
 
 ## Windows setup (PowerShell)
 Install Python 3.12 or 3.13, Git and VS Code. Open this folder in VS Code. From the root:
@@ -23,7 +23,7 @@ Open http://127.0.0.1:8000/docs in your browser. Click POST /api/v1/invoices, Tr
 {"invoice_number":"INV-001","vendor_name":"Demo Cloud Services","amount_minor":2500000,"currency":"INR","due_date":"2026-12-15"}
 ```
 
-Expected: HTTP 201, generated ID and pending_review status. GET /api/v1/invoices returns the saved record. Repeating the same vendor/invoice pair returns HTTP 409. A negative amount returns HTTP 422. Stop the server with Ctrl+C.
+Expect HTTP 201 with a generated ID and `pending_review` status. `GET /api/v1/invoices` returns the saved record. Repeating the same vendor/invoice pair returns HTTP 409. A negative amount returns HTTP 422.
 
 ## Preview a CSV
 
@@ -45,6 +45,23 @@ The sample returns HTTP 200 with `total_invoices` **8**, `valid_count` **5** and
 
 The response also includes `filename`, `valid_invoices` with normalized invoice fields, and `rejected_invoices` with `row`, `invoice_number`, `reason` and a list of `issues`. Each issue includes `field`, `code` and `message`. A header-only CSV returns zero counts. An empty file returns HTTP 400.
 
+## Import a CSV into SQLite
+
+Run `.\.venv\Scripts\python.exe -m alembic upgrade head` from `backend` before starting the server, as shown in the setup above. In Swagger UI, select `POST /api/v1/invoices/import` and upload the same file. From PowerShell in the repository root, use
+
+```powershell
+curl.exe -F "file=@data/fraud_test_invoices.csv" http://127.0.0.1:8000/api/v1/invoices/import
+```
+
+Import applies the preview's file limits and row validation, then saves each new valid invoice as `pending_review`. It skips a valid row when its vendor name and invoice number match a saved invoice, ignoring letter case and surrounding spaces. Later duplicates within the file still count as rejected rows.
+
+| Sample upload | `imported_count` | `skipped_count` | `rejected_count` |
+| --- | ---: | ---: | ---: |
+| First upload with no matches in SQLite | 5 | 0 | 3 |
+| Repeat upload | 0 | 5 | 3 |
+
+The response includes `filename`, `total_invoices` and the three counts above. Entries in `imported_invoices` and `skipped_invoices` identify the source `row`, database `id`, `invoice_number` and `vendor_name`. `rejected_invoices` uses the same row and issue details as preview. Use `GET /api/v1/invoices` to list the saved invoices.
+
 ## Layout
 - backend/app: application entry point, database, models, validation, invoice endpoints
 - backend/alembic: versioned database migration
@@ -54,4 +71,4 @@ The response also includes `filename`, `valid_invoices` with normalized invoice 
 - docs: scope and next steps
 
 ## Current limitations
-SQLite is the only database tested. Saving a CSV batch, fraud scoring, authentication, the frontend, LLM integration, routing, approvals and payment execution remain future work. See the [project roadmap](docs/phase-1.md).
+SQLite is the only database tested. Explainable fraud rules are the next milestone. Authentication, the frontend, LLM integration, routing, approvals and payment execution remain future work. See the [project roadmap](docs/phase-1.md).

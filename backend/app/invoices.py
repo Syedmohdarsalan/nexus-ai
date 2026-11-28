@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from .database import get_db
-from .models import Invoice
+from .models import Invoice, invoice_identity
 from .schemas import InvoiceCreate, InvoiceRead
 
 router = APIRouter(prefix="/api/v1/invoices", tags=["Invoices"])
@@ -17,9 +17,10 @@ def create_invoice(payload: InvoiceCreate, db: Session = Depends(get_db)):
         db.commit()
     except IntegrityError:
         db.rollback()
+        vendor_key, invoice_key = invoice_identity(payload.vendor_name, payload.invoice_number)
         duplicate = db.scalar(select(Invoice.id).where(
-            Invoice.vendor_name == payload.vendor_name,
-            Invoice.invoice_number == payload.invoice_number,
+            Invoice.vendor_key == vendor_key,
+            Invoice.invoice_key == invoice_key,
         ))
         if duplicate is not None:
             raise HTTPException(status_code=409, detail="Invoice number already exists for this vendor.") from None

@@ -10,6 +10,12 @@ if context.is_offline_mode():
         context.run_migrations()
 else:
     with engine.connect() as connection:
-        context.configure(connection=connection, target_metadata=target_metadata, render_as_batch=engine.dialect.name == "sqlite")
+        is_sqlite = engine.dialect.name == "sqlite"
+        context.configure(connection=connection, target_metadata=target_metadata,
+                          render_as_batch=is_sqlite, transactional_ddl=True)
         with context.begin_transaction():
+            # Python's SQLite driver may defer BEGIN past DDL. Keep schema changes,
+            # their data backfill and the Alembic version update in one transaction.
+            if is_sqlite and not connection.connection.driver_connection.in_transaction:
+                connection.exec_driver_sql("BEGIN IMMEDIATE")
             context.run_migrations()
