@@ -105,7 +105,81 @@ def test_legacy_alias_uses_its_canonical_cutoff_and_never_inflates_history(clien
     assert assessment(client, next_invoice["id"])["history_count"] == 4
     future = create_invoice(client, "F", 100)
     assert assessment(client, future["id"])["history_count"] == 5
+    all_rows = {item["invoice_id"]: item for item in queue(client, priority="all")["items"]}
+    assert all_rows[alias_id] == alias
+    assert all_rows[future["id"]] == assessment(client, future["id"])
 
 
 def test_unknown_invoice_has_no_risk_assessment(client):
     assert client.get(f"{INVOICES}/10000/risk").status_code == 404
+
+
+def queue(client, **params):
+    response = client.get(QUEUE, params=params)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_queue_orders_by_priority_then_due_date_then_id(client):
+    for i in range(3):
+        create_invoice(client, f"H{i}", 100)
+    high = create_invoice(client, "HIGH", 1_000_000, due="2028-12-31")
+    create_invoice(client, "A", 1_000_000, "First", "EUR", due="2028-03-02")
+    create_invoice(client, "B", 1_000_000, "Second", "USD", due="2028-03-02")
+    create_invoice(client, "C", 1_000_000, "Third", "EUR", due="2028-03-01")
+
+    flagged = queue(client)
+    assert flagged["source"] == "live"
+    assert flagged["total"] == 4
+    assert flagged["counts"] == {"high": 1, "review": 3, "routine": 3}
+    assert [item["invoice_number"] for item in flagged["items"]] == ["HIGH", "C", "A", "B"]
+    assert flagged["items"][0]["priority"] == "high"
+    assert flag_codes(flagged["items"][0]) == {"vendor_spike", "high_amount"}
+    assert flagged["items"][0] == assessment(client, high["id"])
+    spike = next(flag for flag in flagged["items"][0]["flags"] if flag["code"] == "vendor_spike")
+    assert spike["title"] and spike["explanation"]
+    assert spike["evidence"]["observed_minor"] == 1_000_000
+    assert spike["evidence"]["history_count"] == 3
+    assert spike["evidence"]["threshold_minor"] == 300
+
+    complete = queue(client, priority="all")
+    assert complete["total"] == 7
+    assert complete["items"] == [assessment(client, row["invoice_id"]) for row in complete["items"]]
+    assert [item["invoice_number"] for item in complete["items"][-3:]] == ["H0", "H1", "H2"]
+    page = queue(client, priority="all", offset=1, limit=2)
+    assert (page["limit"], page["offset"], page["total"]) == (2, 1, 7)
+    assert page["counts"] == complete["counts"]
+    assert page["items"] == complete["items"][1:3]
+    assert queue(client, priority="high", offset=1)["items"] == []
+
+    euros = queue(client, currency="EUR", priority="review")
+    assert euros["counts"] == {"high": 0, "review": 2, "routine": 0}
+    assert euros["total"] == 2
+    assert [item["invoice_number"] for item in euros["items"]] == ["C", "A"]
+    routine = queue(client, currency="USD", priority="routine")
+    assert routine["counts"] == {"high": 1, "review": 1, "routine": 3}
+    assert routine["total"] == 3
+
+
+@pytest.mark.parametrize("params", [
+    {"priority": "urgent"}, {"currency": "GBP"}, {"source": "unknown"},
+    {"limit": 0}, {"limit": 1_000_000}, {"offset": -1},
+])
+def test_queue_rejects_invalid_filters_and_pagination(client, params):
+    assert client.get(QUEUE, params=params).status_code == 422
+
+
+def test_demo_runs_without_writing_live_invoices_or_reading_their_history(client):
+    live = queue(client, priority="all")
+    assert live["total"] == 0 and live["items"] == []
+    before = queue(client, priority="all", source="demo")
+    assert before["source"] == "demo" and before["total"] > 0
+    first_demo = before["items"][0]
+    assert assessment(client, first_demo["invoice_id"], source="demo") == first_demo
+    assert client.get(f"{INVOICES}/{first_demo['invoice_id']}/risk").status_code == 404
+    assert client.get(f"{INVOICES}/99999999/risk", params={"source": "demo"}).status_code == 404
+    assert client.get(f"{INVOICES}/1/risk", params={"source": "unknown"}).status_code == 422
+    assert client.get(INVOICES).json() == []
+    row = create_invoice(client, "LIVE-ONLY", 100, vendor=first_demo["vendor_name"], currency=first_demo["currency"])
+    assert queue(client, priority="all")["items"] == [assessment(client, row["id"])]
+    assert queue(client, priority="all", source="demo") == before

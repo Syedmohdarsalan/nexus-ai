@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Invoice review · NEXUS AI</title>
+  <link rel="stylesheet" href="/review-assets/review.css">
+  <script defer src="/review-assets/review.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to invoice review</a>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>NEXUS AI</div>
+      <span class="area">Finance operations</span>
+      <a class="docs-link" href="/docs">API reference <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main id="main" class="workspace">
+    <div class="page-heading">
+      <div><h1>Invoice review</h1><p class="subtitle">One flag sends an invoice for review. Two flags give it high priority.</p></div>
+      <fieldset class="sources">
+        <legend>Data source</legend>
+        <div class="switch"><label><input type="radio" name="source" value="live" checked><span>Local database</span></label><label><input type="radio" name="source" value="demo"><span>Demo data</span></label></div>
+      </fieldset>
+    </div>
+    <div id="demo-note" class="demo-note" hidden>You're viewing a read-only sample dataset.</div>
+
+    <section class="metrics" aria-label="Invoice counts by priority">
+      <div class="metric metric-high"><span class="metric-label"><i class="dot" aria-hidden="true"></i>High priority</span><strong id="count-high">—</strong></div>
+      <div class="metric metric-review"><span class="metric-label"><i class="dot" aria-hidden="true"></i>Needs review</span><strong id="count-review">—</strong></div>
+      <div class="metric metric-routine"><span class="metric-label"><i class="dot" aria-hidden="true"></i>Routine</span><strong id="count-routine">—</strong></div>
+    </section>
+
+    <div class="review-layout">
+      <section class="panel queue" aria-labelledby="queue-title">
+        <div class="panel-heading"><h2 id="queue-title">Review queue</h2><button id="refresh" class="quiet-button" type="button">Refresh <span aria-hidden="true">↻</span></button></div>
+        <div class="filters">
+          <label for="priority">Priority<select id="priority"><option value="flagged">Flagged invoices</option><option value="all">All priorities</option><option value="high">High priority</option><option value="review">Needs review</option><option value="routine">Routine</option></select></label>
+          <label for="currency">Currency<select id="currency"><option value="">All currencies</option><option>INR</option><option>USD</option><option>EUR</option></select></label>
+        </div>
+        <div class="column-head list-grid" aria-hidden="true"><span>Vendor / invoice</span><span>Amount</span><span>Priority</span><span></span></div>
+        <ul id="invoices" class="invoices" aria-label="Invoices"></ul>
+        <div id="queue-state" class="queue-state"><strong>Loading invoices…</strong></div>
+        <div class="pagination"><span id="page-info">Loading…</span><div><button type="button" id="previous" aria-label="Previous page" disabled>←</button><button type="button" id="next" aria-label="Next page" disabled>→</button></div></div>
+      </section>
+
+      <section class="panel inspector" aria-labelledby="detail-title">
+        <div class="panel-heading"><h2 id="detail-title" tabindex="-1">Invoice details</h2></div>
+        <div id="detail" class="detail"><p class="detail-empty">Loading invoice details…</p></div>
+      </section>
+    </div>
+    <p id="status" class="sr-only" role="status" aria-atomic="true"></p>
+    <noscript>Enable JavaScript to load the review queue.</noscript>
+  </main>
+</body>
+</html>

@@ -44,6 +44,7 @@ class RiskAssessment(BaseModel):
     priority: RiskPriority
     flags: list[RiskFlag]
     history_count: int = Field(description="Number of earlier same-vendor, same-currency invoices considered.")
+    history_required: int = Field(default=MIN_HISTORY, description="Minimum earlier invoices needed for the vendor comparison.")
     policy_version: str
 
 

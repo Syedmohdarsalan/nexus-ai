@@ -1,7 +1,7 @@
 # NEXUS AI
 The Intelligent Financial Operations & Autonomous Payment Platform.
 
-The local FastAPI backend accepts individual invoices, previews CSV uploads and imports validated invoices into SQLite for review. Use synthetic data and keep the unauthenticated development server on localhost.
+The local FastAPI backend accepts individual invoices and imports validated CSV rows into SQLite. The invoice review dashboard shows which invoices meet the demo policy's review thresholds and explains each flag. Use synthetic data and keep the unauthenticated development server on localhost.
 
 ## Windows setup (PowerShell)
 Install Python 3.12 or 3.13, Git and VS Code. Open this folder in VS Code. From the root:
@@ -11,7 +11,6 @@ cd backend
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m alembic upgrade head
-.\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
@@ -62,13 +61,55 @@ Import applies the preview's file limits and row validation, then saves each new
 
 The response includes `filename`, `total_invoices` and the three counts above. Entries in `imported_invoices` and `skipped_invoices` identify the source `row`, database `id`, `invoice_number` and `vendor_name`. `rejected_invoices` uses the same row and issue details as preview. Use `GET /api/v1/invoices` to list the saved invoices.
 
+## Review invoices
+
+Start the server using the Windows setup above, then open the [invoice review dashboard](http://127.0.0.1:8000/review).
+
+1. Choose **Demo data** to explore a read-only sample. Choose **Local database** to review invoices saved through the API or CSV import. The demo dataset is separate from SQLite.
+2. Start with **Flagged invoices**. Choose **High priority** to see invoices that triggered both rules, or **All priorities** to include routine invoices. Use **Currency** to narrow the queue.
+3. Select an invoice and read **Invoice details**. Each flag explains the comparison that triggered it. After importing a file, choose **Local database** and **Refresh** to see the updated queue.
+
+The dashboard reads `GET /api/v1/review-queue`. For example, `GET /api/v1/review-queue?source=demo&priority=high` lists high-priority sample invoices. The API accepts the same priority and currency filters as the dashboard, plus `limit` and `offset` for paging. It orders results by priority, then earliest due date, then database ID. The summary counts cover all priorities in the selected currency.
+
+For a single saved invoice, call `GET /api/v1/invoices/{invoice_id}/risk` using the database ID from the import or create response. The assessment includes the priority, rule flags, supporting evidence, number of earlier invoices considered and policy version. Add `?source=demo` to inspect an ID from the demo queue.
+
+### How review priority works
+
+These are demo policy defaults for synthetic invoices. A flag asks a person to review the invoice. Inspecting an assessment preserves its `pending_review` status.
+
+| Flag | Trigger |
+| --- | --- |
+| `high_amount` | Amount reaches INR 500,000.00, USD 10,000.00 or EUR 10,000.00 in the invoice's currency. |
+| `vendor_spike` | Amount reaches three times the vendor's median invoice amount in the same currency, with at least three earlier invoices available. |
+
+For the vendor comparison, the service takes up to 20 earlier invoices by descending database ID. It matches the vendor after trimming surrounding whitespace and folding letter case, and counts each vendor and invoice number pair once. With fewer than three earlier invoices, only the high-amount rule applies.
+
+| Flags triggered | API priority | Dashboard label |
+| ---: | --- | --- |
+| 2 | `high` | High priority |
+| 1 | `review` | Needs review |
+| 0 | `routine` | Routine |
+
+For example, on a fresh database the eight-row CSV imports `INV-105` for INR 950,000.00. Its amount exceeds the INR threshold, and its vendor has no earlier invoices. The dashboard shows **Needs review** with one high-amount flag.
+
+## Run the local tests
+
+From the `backend` directory, run the full suite in the project's virtual environment.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
 ## Layout
-- backend/app: application entry point, database, models, validation, invoice endpoints
-- backend/alembic: versioned database migration
-- backend/tests: automated API tests
-- frontend: placeholder for future React UI
-- data: synthetic CSVs for previewing valid and rejected invoices
-- docs: scope and next steps
+
+- `backend/app` contains the API, database models, invoice validation and risk rules.
+- `backend/app/review_ui` contains the dashboard assets.
+- `backend/alembic` holds the database migrations.
+- `backend/tests` contains the automated tests.
+- `frontend` is reserved for a future React client.
+- `data` contains synthetic CSVs for testing invoice intake.
+- `docs` holds the project roadmap.
 
 ## Current limitations
-SQLite is the only database tested. Explainable fraud rules are the next milestone. Authentication, the frontend, LLM integration, routing, approvals and payment execution remain future work. See the [project roadmap](docs/phase-1.md).
+
+The next milestone is recording a reviewer's decision and note in an audit history. The development server uses SQLite. Authentication, LLM integration, payment routing and payment execution are future work. See the [project roadmap](docs/phase-1.md).
