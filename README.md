@@ -1,115 +1,72 @@
 # NEXUS AI
-The Intelligent Financial Operations & Autonomous Payment Platform.
 
-The local FastAPI backend accepts individual invoices and imports validated CSV rows into SQLite. The invoice review dashboard shows which invoices meet the demo policy's review thresholds and explains each flag. Use synthetic data and keep the unauthenticated development server on localhost.
+NEXUS AI is a local invoice intake and review application for one private team. Import a CSV, see which invoices need attention, and record a reviewer’s decision with the evidence available at the time. A separate read-only demo contains 12,000 synthetic invoices and works without an account.
 
-## Windows setup (PowerShell)
-Install Python 3.12 or 3.13, Git and VS Code. Open this folder in VS Code. From the root:
+## Run locally
+
+From the repository root, use Python 3.12 or 3.13 and PowerShell.
 
 ```powershell
 cd backend
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m alembic upgrade head
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-The commands use the virtual environment's Python directly so PowerShell script execution policy need not be changed. On macOS/Linux, substitute `.venv/bin/python` for the Windows path.
+On macOS or Linux, use `.venv/bin/python` in place of the Windows executable. Run the migration command again after updating an existing checkout.
 
-Open http://127.0.0.1:8000/docs in your browser. Click POST /api/v1/invoices, Try it out, and paste:
+## Explore the demo
 
-```json
-{"invoice_number":"INV-001","vendor_name":"Demo Cloud Services","amount_minor":2500000,"currency":"INR","due_date":"2026-12-15"}
-```
+1. Open the demo dashboard and set **Priority** to **High priority**. Select **Northline Freight · NOR-2304**. Its USD 18,450 exceeds the USD 10,000 threshold and is nine times its vendor’s USD 2,050 median. Both flags include the amounts behind the comparison. [Open the demo dashboard](http://127.0.0.1:8000/review?source=demo)
+2. Expand **Compare payment options**. With three days allowed, Demo Standard costs USD 55.60 and the fastest eligible option, Demo Express, costs USD 111.10. The simulated fee saving is USD 55.50. Select one day to see only Express qualify. This read-only comparison uses three fictional offers and the invoice's original currency.
+3. Read **Decision history** to see the earlier escalation. For a reopened example, set **Priority** to **Needs review** and **Currency** to **EUR**, then select **Vela Scientific · VEL-420**. Its two-event history shows why the invoice returned to the open queue. [Reopened demo history](http://127.0.0.1:8000/api/v1/invoices/13/reviews?source=demo)
 
-Expect HTTP 201 with a generated ID and `pending_review` status. `GET /api/v1/invoices` returns the saved record. Repeating the same vendor/invoice pair returns HTTP 409. A negative amount returns HTTP 422.
+The demo has 245 synthetic suppliers across INR, USD and EUR. Its records, example reviewers and decisions live in a dedicated SQLite store. [Demo generation and benchmarks](docs/demo-store.md)
 
-## Preview a CSV
+## Set up the private team
 
-Open [Swagger UI](http://127.0.0.1:8000/docs), expand `POST /api/v1/invoices/import/preview` and select **Try it out**. Choose [fraud_test_invoices.csv](data/fraud_test_invoices.csv) for `file`, then select **Execute**. To try the same upload from a second PowerShell window in the repository root, run
+Open **Account** directly on the machine running NEXUS AI. The first setup creates the administrator and starts their session. Choose a username of 3–64 characters and a password of 15–128 characters. Return to **Account** to create teammates and assign their roles. [Open account setup](http://127.0.0.1:8000/account)
 
-```powershell
-curl.exe -F "file=@data/fraud_test_invoices.csv" http://127.0.0.1:8000/api/v1/invoices/import/preview
-```
-
-Use a UTF-8 `.csv` file with the header `invoice_number,vendor_name,amount_minor,currency,due_date`. Each file can contain up to 5,000 invoice records and occupy up to 1 MiB including the header. The preview rejects a row if an earlier valid row in the same file has the same vendor name and invoice number, ignoring letter case and surrounding spaces. It leaves the database untouched.
-
-The sample returns HTTP 200 with `total_invoices` **8**, `valid_count` **5** and `rejected_count` **3**. The physical line numbers include the header on line 1.
-
-| Rejected line | Invoice | Reason |
-| --- | --- | --- |
-| 7 | INV-101 | Repeats the TCS invoice on line 2 |
-| 8 | INV-106 | `amount_minor` is negative |
-| 9 | INV-107 | `ABC` is outside the supported currencies (INR, USD, EUR) |
-
-The response also includes `filename`, `valid_invoices` with normalized invoice fields, and `rejected_invoices` with `row`, `invoice_number`, `reason` and a list of `issues`. Each issue includes `field`, `code` and `message`. A header-only CSV returns zero counts. An empty file returns HTTP 400.
-
-## Import a CSV into SQLite
-
-Run `.\.venv\Scripts\python.exe -m alembic upgrade head` from `backend` before starting the server, as shown in the setup above. In Swagger UI, select `POST /api/v1/invoices/import` and upload the same file. From PowerShell in the repository root, use
-
-```powershell
-curl.exe -F "file=@data/fraud_test_invoices.csv" http://127.0.0.1:8000/api/v1/invoices/import
-```
-
-Import applies the preview's file limits and row validation, then saves each new valid invoice as `pending_review`. It skips a valid row when its vendor name and invoice number match a saved invoice, ignoring letter case and surrounding spaces. Later duplicates within the file still count as rejected rows.
-
-| Sample upload | `imported_count` | `skipped_count` | `rejected_count` |
-| --- | ---: | ---: | ---: |
-| First upload with no matches in SQLite | 5 | 0 | 3 |
-| Repeat upload | 0 | 5 | 3 |
-
-The response includes `filename`, `total_invoices` and the three counts above. Entries in `imported_invoices` and `skipped_invoices` identify the source `row`, database `id`, `invoice_number` and `vendor_name`. `rejected_invoices` uses the same row and issue details as preview. Use `GET /api/v1/invoices` to list the saved invoices.
-
-## Review invoices
-
-Start the server using the Windows setup above, then open the [invoice review dashboard](http://127.0.0.1:8000/review).
-
-1. Choose **Demo data** to explore a read-only sample. Choose **Local database** to review invoices saved through the API or CSV import. The demo dataset is separate from SQLite.
-2. Start with **Flagged invoices**. Choose **High priority** to see invoices that triggered both rules, or **All priorities** to include routine invoices. Use **Currency** to narrow the queue.
-3. Select an invoice and read **Invoice details**. Each flag explains the comparison that triggered it. After importing a file, choose **Local database** and **Refresh** to see the updated queue.
-
-The dashboard reads `GET /api/v1/review-queue`. For example, `GET /api/v1/review-queue?source=demo&priority=high` lists high-priority sample invoices. The API accepts the same priority and currency filters as the dashboard, plus `limit` and `offset` for paging. It orders results by priority, then earliest due date, then database ID. The summary counts cover all priorities in the selected currency.
-
-For a single saved invoice, call `GET /api/v1/invoices/{invoice_id}/risk` using the database ID from the import or create response. The assessment includes the priority, rule flags, supporting evidence, number of earlier invoices considered and policy version. Add `?source=demo` to inspect an ID from the demo queue.
-
-### How review priority works
-
-These are demo policy defaults for synthetic invoices. A flag asks a person to review the invoice. Inspecting an assessment preserves its `pending_review` status.
-
-| Flag | Trigger |
+| Role | Access to the team's shared invoices |
 | --- | --- |
-| `high_amount` | Amount reaches INR 500,000.00, USD 10,000.00 or EUR 10,000.00 in the invoice's currency. |
-| `vendor_spike` | Amount reaches three times the vendor's median invoice amount in the same currency, with at least three earlier invoices available. |
+| Viewer | Read invoices, risk evidence and decision history. |
+| Reviewer | Viewer access plus create invoices, preview and import CSVs, and record decisions. |
+| Admin | Reviewer access plus create accounts, change roles, and enable or disable accounts. |
 
-For the vendor comparison, the service takes up to 20 earlier invoices by descending database ID. It matches the vendor after trimming surrounding whitespace and folding letter case, and counts each vendor and invoice number pair once. With fewer than three earlier invoices, only the high-amount rule applies.
+Each installation has one invoice collection. A user’s role controls what they can do across that collection. The initial administrator must be created through a direct loopback connection.
 
-| Flags triggered | API priority | Dashboard label |
-| ---: | --- | --- |
-| 2 | `high` | High priority |
-| 1 | `review` | Needs review |
-| 0 | `routine` | Routine |
+## Import and review the sample
 
-For example, on a fresh database the eight-row CSV imports `INV-105` for INR 950,000.00. Its amount exceeds the INR threshold, and its vendor has no earlier invoices. The dashboard shows **Needs review** with one high-amount flag.
+1. Sign in as a reviewer or administrator. Open **Invoice intake** and choose **Use sample CSV**. The preview shows **8 rows, 5 valid, 3 rejected**. Line 7 repeats an invoice, line 8 has a negative amount, and line 9 uses an unsupported currency. Each rejection identifies the physical line to correct. [Open invoice intake](http://127.0.0.1:8000/intake)
+2. Select **Import valid invoices** to save the five valid rows in a fresh database. Preview and import the same file again to see **0 saved, 5 already saved and 3 rejected**. Existing invoices retain their IDs. [Download the sample CSV](http://127.0.0.1:8000/intake/sample.csv)
+3. Select **Review invoices**, choose **Flagged invoices** and open `INV-105`. On a fresh import its INR 950,000 exceeds the INR 500,000 threshold. **Needs review** reflects one flag. [Open the live dashboard](http://127.0.0.1:8000/review)
+4. Choose **Escalate**, enter a note such as “Requested the purchase order for this invoice,” and select **Save decision**. The history records your signed-in username and account ID, a UTC timestamp, the note and the risk assessment. Filter **Review state** to **Escalated** to find the invoice again.
 
-## Run the local tests
+For your own file, use a UTF-8 CSV up to 1 MiB and 5,000 invoice rows with the columns `invoice_number,vendor_name,amount_minor,currency,due_date`. Use positive integer paise or cents, INR/USD/EUR, and dates in `YYYY-MM-DD` format. Preview validates the file in memory. Import skips existing vendor/invoice number pairs after trimming surrounding whitespace and folding case.
 
-From the `backend` directory, run the full suite in the project's virtual environment.
+## How review works
+
+| Signal | Rule |
+| --- | --- |
+| High amount | At least INR 500,000, USD 10,000 or EUR 10,000. |
+| Vendor spike | At least three times the vendor's median in this currency. The baseline uses the latest 3–20 earlier canonical invoices by intake ID. |
+
+Two flags give **High priority**, one gives **Needs review** and zero gives **Routine**. Results sort by priority, earliest due date and then invoice ID. Workflow state is independent of risk. An invoice starts open and can be escalated, cleared or reopened. Each saved decision adds one versioned event. Retrying the same submission returns its original event. A conflicting edit prompts the reviewer to reload the latest version. These decisions record human review and leave the invoice's `pending_review` payment status intact.
+
+## Private storage and sessions
+
+- By default, Windows stores the live SQLite database at `%LOCALAPPDATA%\NexusAI\private\nexus.db`. macOS uses `~/Library/Application Support/NexusAI/private`; Linux uses `$XDG_DATA_HOME/NexusAI/private/` or `~/.local/share/NexusAI/private/`. An explicit `DATABASE_URL` overrides the default.
+- On first use of the default location, NEXUS AI copies an existing `backend/nexus.db` with SQLite's backup API and checks the copy. The original stays in place. Alembic upgrades the private copy and preserves existing invoice IDs and review history. Earlier decisions retain their historical reviewer names.
+- Passwords use salted scrypt hashes. The browser receives an eight-hour, HttpOnly, SameSite=Strict session cookie. The server stores a digest of the session token and revokes it on sign-out. Account role or access changes revoke that account's sessions. HTTPS responses mark the cookie Secure.
+- The browser sends `X-Nexus-Request: 1` with API writes. The server checks the header and validates the origin when supplied. Live invoice and decision requests require the appropriate session. The command above binds to loopback for local use. [Local API reference](http://127.0.0.1:8000/docs)
+
+## Verification and roadmap
+
+Run the backend tests from `backend`.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-## Layout
-
-- `backend/app` contains the API, database models, invoice validation and risk rules.
-- `backend/app/review_ui` contains the dashboard assets.
-- `backend/alembic` holds the database migrations.
-- `backend/tests` contains the automated tests.
-- `frontend` is reserved for a future React client.
-- `data` contains synthetic CSVs for testing invoice intake.
-- `docs` holds the project roadmap.
-
-## Current limitations
-
-The next milestone is recording a reviewer's decision and note in an audit history. The development server uses SQLite. Authentication, LLM integration, payment routing and payment execution are future work. See the [project roadmap](docs/phase-1.md).
+Browser tests exercise the dashboard and CSV workflow at mobile and desktop widths. [Browser setup and checks](frontend/README.md) · [Implemented milestones and product roadmap](docs/phase-1.md)

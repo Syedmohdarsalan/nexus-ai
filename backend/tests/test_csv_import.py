@@ -123,11 +123,11 @@ def file_db(tmp_path, monkeypatch):
         engine.dispose()
 
 
-def test_concurrent_overlapping_imports_store_shared_invoice_once(file_db):
+def test_concurrent_overlapping_imports_store_shared_invoice_once(file_db, workspace_client):
     start = Barrier(2)
 
     def import_batch(suffix):
-        with TestClient(app) as client:
+        with workspace_client() as client:
             start.wait(timeout=10)
             response = upload(client, HEADER + (
                 "SHARED,Main,12,USD,2026-12-25\n"
@@ -146,11 +146,11 @@ def test_concurrent_overlapping_imports_store_shared_invoice_once(file_db):
     ]
     assert len(shared) == 2
     assert shared[0]["id"] == shared[1]["id"]
-    with TestClient(app) as client:
+    with workspace_client() as client:
         assert sorted(row["invoice_number"] for row in client.get(INVOICES).json()) == ["INV-A", "INV-B", "SHARED"]
 
 
-def test_storage_failure_rolls_back_whole_batch(file_db):
+def test_storage_failure_rolls_back_whole_batch(file_db, workspace_client):
     with file_db.begin() as connection:
         connection.exec_driver_sql("""
             CREATE TRIGGER fail_late_invoice BEFORE INSERT ON invoices
@@ -158,7 +158,7 @@ def test_storage_failure_rolls_back_whole_batch(file_db):
             BEGIN SELECT RAISE(ABORT, 'simulated write failure'); END
         """)
     records = "".join(f"INV-{i},Main,1,INR,2026-12-25\n" for i in range(1, 126))
-    with TestClient(app, raise_server_exceptions=False) as client:
+    with workspace_client(raise_server_exceptions=False) as client:
         response = upload(client, HEADER + records)
         assert response.status_code >= 500
         assert client.get(INVOICES).json() == []

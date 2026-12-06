@@ -1,4 +1,6 @@
-"use strict";
+import { createDecisionPanel, reviewStates } from "./review-decisions.js";
+import { mountScenario } from "./payment-scenario.js";
+import { getSession, signIn, syncNavigation, accountUrl, appRequest, accessProblem } from "./session.js";
 
 const byId = (id) => document.getElementById(id);
 const priorities = { high: "High", review: "Review", routine: "Routine" };
@@ -9,6 +11,11 @@ let source = "live";
 let offset = 0;
 let page = null;
 let activeRequest = null;
+let linkedInvoiceId = null;
+let openingLinkedInvoice = false;
+const compactLayout = window.matchMedia("(max-width: 850px)");
+const workflow = createDecisionPanel(onDecisionSaved);
+let accountSession;
 
 function element(tag, className, value) {
   const node = document.createElement(tag);
@@ -81,16 +88,26 @@ function renderDetail(invoice) {
     detail.append(element("p", "routine-copy", "The vendor comparison needs at least " + invoice.history_required
       + " earlier invoices in " + invoice.currency + ". This invoice has " + invoice.history_count + "."));
   }
+  mountScenario(detail, { invoiceId: invoice.invoice_id, source });
 }
 
-function selectInvoice(invoice, moveToDetail) {
-  selection[source] = invoice.invoice_id;
+function markSelected(invoice) {
   for (const row of byId("invoices").querySelectorAll("button")) {
     if (row.dataset.id === String(invoice.invoice_id)) row.setAttribute("aria-current", "true");
     else row.removeAttribute("aria-current");
   }
+}
+
+function selectInvoice(invoice, moveToDetail) {
+  if (moveToDetail && linkedInvoiceId !== null && linkedInvoiceId !== invoice.invoice_id) clearInvoiceLink();
+  selection[source] = invoice.invoice_id;
+  markSelected(invoice);
   renderDetail(invoice);
-  if (moveToDetail && window.matchMedia("(max-width: 760px)").matches) byId("detail-title").focus();
+  workflow.open(source, invoice);
+  if (moveToDetail && compactLayout.matches) {
+    byId("main").dataset.view = "detail";
+    byId("detail-title").focus();
+  }
   if (moveToDetail) byId("status").textContent = "Showing details for " + invoice.invoice_number + ".";
 }
 
@@ -112,7 +129,11 @@ function invoiceRow(invoice) {
   identity.append(avatar, vendor);
   const chevron = element("span", "chev", "›");
   chevron.setAttribute("aria-hidden", "true");
-  button.append(identity, element("span", "amount", money(invoice.amount_minor, invoice.currency)), priorityBadge(invoice.priority), chevron);
+  const statuses = element("span", "row-statuses");
+  const state = element("span", "review-badge", reviewStates[invoice.review_state]);
+  state.dataset.state = invoice.review_state;
+  statuses.append(priorityBadge(invoice.priority), state);
+  button.append(identity, element("span", "amount", money(invoice.amount_minor, invoice.currency)), statuses, chevron);
   button.addEventListener("click", () => selectInvoice(invoice, true));
   entry.append(button);
   return entry;
@@ -141,7 +162,12 @@ function showEmptyPage(data) {
   const priority = byId("priority").value;
   const hasOtherPriorities = Object.values(data.counts).some((count) => count > 0);
   const currency = byId("currency").value;
-  if (hasOtherPriorities && priority !== "all") {
+  if (byId("review-state").value !== "all") {
+    queueMessage("No matching invoices", "This view has no invoices in the selected review state.", "Show all states", () => {
+      byId("review-state").value = "all";
+      changeFilters();
+    });
+  } else if (hasOtherPriorities && priority !== "all") {
     queueMessage("No " + priorityNames[priority] + " invoices", "Other invoices are available for this currency selection.", "Show all priorities", () => {
       byId("priority").value = "all";
       changeFilters();
@@ -153,22 +179,36 @@ function showEmptyPage(data) {
       changeFilters();
     });
   } else if (source === "live") {
-    queueMessage("Your local queue is empty", "Create or import invoices using the API, or explore the read-only demo.", "View demo invoices", () => changeSource("demo"));
+    queueMessage("Your local queue is empty", "Import an invoice CSV to start a review, or explore the read-only demo.", "View demo invoices", () => changeSource("demo"));
+    const intake = element("a", "state-action intake-action", "Import CSV");
+    intake.href = "/intake";
+    const action = byId("queue-state").querySelector("button");
+    action.before(intake);
   } else {
     queueMessage("No matching demo invoices", "Choose another priority to see more of the sample dataset.");
   }
   byId("detail").replaceChildren(element("p", "detail-empty", "Invoice details appear here when the queue contains a match."));
 }
 
-function renderPage(data) {
+function renderPage(data, keepInspector, linkedInvoice) {
   page = data;
   const { total, items, counts, limit } = data;
   setCounts(counts);
   byId("invoices").replaceChildren(...items.map(invoiceRow));
   byId("queue-state").hidden = true;
-  if (items.length) {
-    selectInvoice(items.find((item) => item.invoice_id === selection[source]) || items[0], false);
+  const previousId = selection[source];
+  if (items.length || linkedInvoice) {
+    const selected = linkedInvoice || items.find((item) => item.invoice_id === previousId);
+    if (keepInspector && selected && workflow.matches(source, selected.invoice_id)) {
+      markSelected(selected);
+    } else {
+      if (!selected && previousId !== null) backToQueue(false);
+      selectInvoice(selected || items[0], Boolean(linkedInvoice && openingLinkedInvoice));
+    }
+    openingLinkedInvoice = false;
   } else {
+    workflow.clear();
+    backToQueue(false);
     showEmptyPage(data);
   }
   byId("previous").disabled = data.offset === 0;
@@ -178,7 +218,7 @@ function renderPage(data) {
   byId("status").textContent = "Showing " + byId("page-info").textContent + ".";
 }
 
-async function loadPage() {
+async function loadPage(keepInspector = false) {
   if (activeRequest) activeRequest.abort();
   const request = new AbortController();
   activeRequest = request;
@@ -189,36 +229,104 @@ async function loadPage() {
   byId("status").textContent = "Loading invoices.";
   setCounts(null);
   queueMessage("Loading invoices…");
-  byId("detail").replaceChildren(element("p", "detail-empty", "Loading invoice details…"));
-  const params = new URLSearchParams({ priority: byId("priority").value, limit: pageSize, offset, source });
+  if (!keepInspector) {
+    workflow.clear();
+    byId("detail").replaceChildren(element("p", "detail-empty", "Loading invoice details…"));
+  }
+  const params = new URLSearchParams({ priority: byId("priority").value, review_state: byId("review-state").value, limit: pageSize, offset, source });
   const currency = byId("currency").value;
   if (currency) params.set("currency", currency);
   try {
-    const response = await fetch("/api/v1/review-queue?" + params, { signal: request.signal, cache: "no-store" });
+    const response = await appRequest("/api/v1/review-queue?" + params, { signal: request.signal });
     if (!response.ok) throw new Error("HTTP " + response.status);
     const result = await response.json();
     if (activeRequest !== request) return;
     if (!result.items.length && offset > 0) {
       offset = Math.max(0, Math.floor((result.total - 1) / pageSize) * pageSize);
-      return loadPage();
+      return loadPage(keepInspector);
     }
-    renderPage(result);
+    let linkedInvoice;
+    if (linkedInvoiceId !== null && source === "live") {
+      linkedInvoice = result.items.find((item) => item.invoice_id === linkedInvoiceId);
+      if (!linkedInvoice) {
+        const assessment = await appRequest("/api/v1/invoices/" + linkedInvoiceId + "/risk", { signal: request.signal });
+        if (assessment.ok) linkedInvoice = await assessment.json();
+        else if (assessment.status !== 404) throw new Error("HTTP " + assessment.status);
+        if (activeRequest !== request) return;
+        if (!linkedInvoice) {
+          const notice = byId("save-notice");
+          notice.textContent = "The linked invoice could not be found in the local database.";
+          notice.hidden = false;
+        }
+      }
+      if (!linkedInvoice || !eligibleForFilters(linkedInvoice)) {
+        linkedInvoice = null;
+        clearInvoiceLink();
+      }
+    }
+    renderPage(result, keepInspector, linkedInvoice);
   } catch (error) {
     if (activeRequest !== request || request.signal.aborted) return;
     const message = source === "live" ? "Check that the local API is running and database migrations have been applied." : "Check that the local API is running.";
-    queueMessage("Couldn’t load the review queue", message, "Try again", loadPage);
-    byId("detail").replaceChildren(element("p", "detail-empty", "Invoice details are unavailable."));
+    queueMessage("Couldn’t load the review queue", message, "Try again", () => loadPage());
+    if (!keepInspector) {
+      byId("detail").replaceChildren(element("p", "detail-empty", "Invoice details are unavailable."));
+      backToQueue(false);
+    }
     byId("page-info").textContent = "Queue unavailable";
     byId("status").textContent = "Couldn’t load the review queue. " + message;
   }
 }
 
 function changeFilters() {
+  byId("save-notice").hidden = true;
+  backToQueue(false);
   offset = 0;
   loadPage();
 }
 
+function backToQueue(focusRow = true) {
+  byId("main").dataset.view = "queue";
+  if (focusRow) {
+    const row = byId("invoices").querySelector('[aria-current="true"]');
+    (row || byId("queue-title")).focus();
+  }
+}
+
+function onDecisionSaved(invoice, state) {
+  if (source !== "live") return;
+  const notice = byId("save-notice");
+  notice.textContent = invoice.invoice_number + " was marked " + reviewStates[state].toLowerCase() + ".";
+  notice.hidden = false;
+  loadPage(true);
+}
+
+function clearInvoiceLink() {
+  linkedInvoiceId = null;
+  openingLinkedInvoice = false;
+  const address = new URL(window.location.href);
+  if (address.searchParams.has("invoice_id")) {
+    address.searchParams.delete("invoice_id");
+    window.history.replaceState(null, "", address);
+  }
+}
+
+function eligibleForFilters(invoice) {
+  const priority = byId("priority").value;
+  const currency = byId("currency").value;
+  const state = byId("review-state").value;
+  return (!currency || currency === invoice.currency) && (state === "all" || state === invoice.review_state)
+    && (priority === "all" || priority === invoice.priority || (priority === "flagged" && invoice.flags.length > 0));
+}
+
 function changeSource(value, updateAddress = true) {
+  if (value === "live" && !accountSession?.authenticated) {
+    const next = new URL(location.href);
+    next.searchParams.set("source", "live");
+    signIn(next.pathname + next.search);
+    return;
+  }
+  if (source !== value) clearInvoiceLink();
   source = value;
   document.querySelector('input[name="source"][value="' + source + '"]').checked = true;
   byId("demo-note").hidden = source !== "demo";
@@ -236,8 +344,46 @@ for (const control of document.querySelectorAll('input[name="source"]')) {
 }
 byId("priority").addEventListener("change", changeFilters);
 byId("currency").addEventListener("change", changeFilters);
-byId("refresh").addEventListener("click", loadPage);
-byId("previous").addEventListener("click", () => { if (page) { offset = Math.max(0, offset - page.limit); loadPage(); } });
-byId("next").addEventListener("click", () => { if (page) { offset += page.limit; loadPage(); } });
-const initialSource = new URLSearchParams(window.location.search).get("source");
-changeSource(initialSource === "demo" ? "demo" : "live", false);
+byId("review-state").addEventListener("change", changeFilters);
+byId("refresh").addEventListener("click", () => loadPage());
+byId("back-to-queue").addEventListener("click", () => backToQueue());
+window.addEventListener("pagehide", () => {
+  activeRequest?.abort();
+  workflow.clear();
+});
+byId("previous").addEventListener("click", () => { if (page) { clearInvoiceLink(); offset = Math.max(0, offset - page.limit); loadPage(); } });
+byId("next").addEventListener("click", () => { if (page) { clearInvoiceLink(); offset += page.limit; loadPage(); } });
+const initialParams = new URLSearchParams(window.location.search);
+const initialSource = initialParams.get("source");
+if (initialParams.get("priority") === "all") byId("priority").value = "all";
+const idParam = initialParams.get("invoice_id") || "";
+if (initialSource !== "demo" && /^\d+$/.test(idParam) && Number.isSafeInteger(Number(idParam)) && Number(idParam) > 0) {
+  linkedInvoiceId = Number(idParam);
+  openingLinkedInvoice = true;
+}
+async function start() {
+  try {
+    accountSession = await getSession();
+    const liveLink = new URL(location.href);
+    liveLink.searchParams.set("source", "live");
+    const livePath = liveLink.pathname + liveLink.search;
+    syncNavigation(accountSession, livePath);
+    workflow.setUser(accountSession.user);
+    const demoAccount = byId("demo-account");
+    demoAccount.href = accountUrl(livePath);
+    demoAccount.hidden = accountSession.authenticated;
+    if (accountSession.setup_required) demoAccount.textContent = "Set up the local workspace →";
+    if (!accountSession.authenticated && (initialSource === "live" || linkedInvoiceId !== null)) {
+      signIn(livePath);
+      return;
+    }
+    const useDemo = initialSource === "demo" || !accountSession.authenticated;
+    changeSource(useDemo ? "demo" : "live", false);
+  } catch {
+    document.querySelector(".review-layout").hidden = true;
+    document.querySelector(".metrics").hidden = true;
+    document.querySelector(".sources").hidden = true;
+    accessProblem("Reconnect to the local service to load this workspace.");
+  }
+}
+start();

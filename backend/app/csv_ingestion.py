@@ -4,11 +4,12 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
+from .auth import require_reviewer
 from .csv_import import CsvImportResult, import_previewed_invoices
 from .csv_preview import MAX_FILE_BYTES, CsvFormatError, CsvPreview, preview_invoices_csv
 from .database import get_db
 
-router = APIRouter(prefix="/api/v1/invoices", tags=["CSV Ingestion"])
+router = APIRouter(prefix="/api/v1/invoices", tags=["CSV Ingestion"], dependencies=[Depends(require_reviewer)])
 
 InvoiceFile = Annotated[UploadFile, File(description="UTF-8 CSV, up to 1 MiB and 5,000 invoices.")]
 FILE_ERRORS = {

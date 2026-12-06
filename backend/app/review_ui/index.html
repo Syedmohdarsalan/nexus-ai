@@ -6,18 +6,20 @@
   <meta name="color-scheme" content="light">
   <title>Invoice review · NEXUS AI</title>
   <link rel="stylesheet" href="/review-assets/review.css">
-  <script defer src="/review-assets/review.js"></script>
+  <link rel="stylesheet" href="/review-assets/payment-scenario.css">
+  <script type="module" src="/review-assets/review.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to invoice review</a>
   <header class="masthead">
     <div class="masthead-inner">
-      <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>NEXUS AI</div>
+      <a class="brand" href="/review" aria-label="NEXUS AI home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>NEXUS AI</a>
       <span class="area">Finance operations</span>
-      <a class="docs-link" href="/docs">API reference <span aria-hidden="true">↗</span></a>
+      <nav class="workspace-nav" aria-label="Workspace"><a href="/review" aria-current="page">Review queue</a><a href="/intake">Import CSV</a><a href="/docs">API reference <span aria-hidden="true">↗</span></a></nav>
+      <a id="nav-account" class="account-link" href="/account">Account</a>
     </div>
   </header>
-  <main id="main" class="workspace">
+  <main id="main" class="workspace" data-view="queue">
     <div class="page-heading">
       <div><h1>Invoice review</h1><p class="subtitle">One flag sends an invoice for review. Two flags give it high priority.</p></div>
       <fieldset class="sources">
@@ -25,7 +27,8 @@
         <div class="switch"><label><input type="radio" name="source" value="live" checked><span>Local database</span></label><label><input type="radio" name="source" value="demo"><span>Demo data</span></label></div>
       </fieldset>
     </div>
-    <div id="demo-note" class="demo-note" hidden>You're viewing a read-only sample dataset.</div>
+    <div id="demo-note" class="demo-note" hidden><span class="source-dot" aria-hidden="true"></span><span>You're viewing a read-only sample dataset.</span><a id="demo-account" href="/account" hidden>Sign in to review local invoices <span aria-hidden="true">→</span></a></div>
+    <section id="access-panel" class="panel access-panel" hidden><h2>Account access</h2><p></p><a class="state-action" href="/account">Continue</a></section>
 
     <section class="metrics" aria-label="Invoice counts by priority">
       <div class="metric metric-high"><span class="metric-label"><i class="dot" aria-hidden="true"></i>High priority</span><strong id="count-high">—</strong></div>
@@ -33,22 +36,46 @@
       <div class="metric metric-routine"><span class="metric-label"><i class="dot" aria-hidden="true"></i>Routine</span><strong id="count-routine">—</strong></div>
     </section>
 
+    <p id="save-notice" class="save-notice" role="status" hidden></p>
     <div class="review-layout">
       <section class="panel queue" aria-labelledby="queue-title">
-        <div class="panel-heading"><h2 id="queue-title">Review queue</h2><button id="refresh" class="quiet-button" type="button">Refresh <span aria-hidden="true">↻</span></button></div>
+        <div class="panel-heading"><h2 id="queue-title" tabindex="-1">Review queue</h2><button id="refresh" class="quiet-button" type="button">Refresh <span aria-hidden="true">↻</span></button></div>
         <div class="filters">
           <label for="priority">Priority<select id="priority"><option value="flagged">Flagged invoices</option><option value="all">All priorities</option><option value="high">High priority</option><option value="review">Needs review</option><option value="routine">Routine</option></select></label>
+          <label for="review-state">Review state<select id="review-state"><option value="all">All states</option><option value="open">Open</option><option value="escalated">Escalated</option><option value="cleared">Cleared</option></select></label>
           <label for="currency">Currency<select id="currency"><option value="">All currencies</option><option>INR</option><option>USD</option><option>EUR</option></select></label>
         </div>
-        <div class="column-head list-grid" aria-hidden="true"><span>Vendor / invoice</span><span>Amount</span><span>Priority</span><span></span></div>
+        <div class="column-head list-grid" aria-hidden="true"><span>Vendor / invoice</span><span>Amount</span><span>Priority / state</span><span></span></div>
         <ul id="invoices" class="invoices" aria-label="Invoices"></ul>
         <div id="queue-state" class="queue-state"><strong>Loading invoices…</strong></div>
         <div class="pagination"><span id="page-info">Loading…</span><div><button type="button" id="previous" aria-label="Previous page" disabled>←</button><button type="button" id="next" aria-label="Next page" disabled>→</button></div></div>
       </section>
 
       <section class="panel inspector" aria-labelledby="detail-title">
-        <div class="panel-heading"><h2 id="detail-title" tabindex="-1">Invoice details</h2></div>
+        <div class="panel-heading inspector-heading"><button id="back-to-queue" class="quiet-button" type="button">← Back to queue</button><h2 id="detail-title" tabindex="-1">Invoice details</h2></div>
         <div id="detail" class="detail"><p class="detail-empty">Loading invoice details…</p></div>
+        <div id="review-workflow" hidden>
+          <section class="workflow-section" aria-labelledby="decision-title">
+            <div class="section-top"><h3 id="decision-title">Review decision</h3><span id="current-state" class="review-badge"></span></div>
+            <p id="demo-readonly" class="workflow-hint" hidden>These sample decisions are read-only.</p>
+            <form id="decision-form" hidden>
+              <div class="form-pair">
+                <label>Decision<select id="decision-state" required><option value="">Choose a decision</option><option value="escalated">Escalate</option><option value="cleared">Clear</option><option value="open">Reopen</option></select></label>
+                <label>Signed-in reviewer<input id="reviewer" type="text" readonly></label>
+              </div>
+              <label>Decision note<textarea id="review-note" name="note" required maxlength="1000" rows="3"></textarea></label>
+              <div class="form-actions"><button id="save-decision" class="primary-button" type="submit">Save decision</button><span id="note-length">0 / 1,000</span></div>
+            </form>
+            <p id="decision-message" class="decision-message" role="status" aria-atomic="true" hidden></p>
+            <button id="use-latest" class="state-action" type="button" hidden>Use latest review</button>
+          </section>
+          <section class="workflow-section history-section" aria-labelledby="history-title">
+            <div class="section-top"><h3 id="history-title">Decision history</h3><span id="history-count" class="history-count"></span></div>
+            <p id="history-status" class="workflow-hint" role="status"></p>
+            <button id="retry-history" class="state-action" type="button" hidden>Reload history</button>
+            <ol id="event-list" class="event-list" aria-label="Decisions, newest first"></ol>
+          </section>
+        </div>
       </section>
     </div>
     <p id="status" class="sr-only" role="status" aria-atomic="true"></p>

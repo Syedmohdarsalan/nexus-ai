@@ -10,7 +10,7 @@ from app import database
 from app.main import app
 
 
-def test_upgrade_preserves_legacy_collisions_and_reuses_lowest_id(tmp_path, monkeypatch):
+def test_upgrade_preserves_legacy_collisions_and_reuses_lowest_id(tmp_path, monkeypatch, workspace_client):
     engine = create_engine(f"sqlite:///{(tmp_path / 'legacy.db').as_posix()}")
     monkeypatch.setattr(database, "engine", engine)
 
@@ -34,7 +34,7 @@ def test_upgrade_preserves_legacy_collisions_and_reuses_lowest_id(tmp_path, monk
                 "SELECT id, invoice_number, vendor_name, amount_minor FROM invoices ORDER BY id"
             ).all()
             assert saved == [(5, "INV-1", "Straße", 5), (20, " inv-1 ", " STRASSE ", 20)]
-        with TestClient(app) as client:
+        with workspace_client() as client:
             before = client.get("/api/v1/invoices").json()
             assert [invoice["id"] for invoice in before] == [5, 20]
             csv = "invoice_number,vendor_name,amount_minor,currency,due_date\nInv-1,Strasse,99,USD,2028-01-01\n"

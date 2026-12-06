@@ -1,0 +1,29 @@
+.payment-scenario { margin-top: 18px; border: 1px solid #bdcdbd; border-radius: 8px; background: #f8faf5; color: var(--ink); }
+.payment-scenario > summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 46px; padding: 12px 14px; cursor: pointer; list-style: none; color: var(--green); font-size: 14px; font-weight: 700; }
+.payment-scenario > summary::-webkit-details-marker { display: none; }
+.payment-scenario > summary::after { content: ""; flex: 0 0 7px; height: 7px; margin-right: 2px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); }
+.payment-scenario[open] > summary::after { transform: rotate(225deg); }
+.payment-scenario > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; border-radius: 6px; }
+.scenario-body { padding: 0 14px 14px; }
+.scenario-intro, .scenario-notice, .scenario-terms, .scenario-comparison { font-size: 12px; line-height: 1.5; }
+.scenario-intro, .scenario-notice, .scenario-terms { color: var(--muted); }
+.scenario-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-block: 13px; font-size: 12px; font-weight: 650; }
+.scenario-deadline, .scenario-retry { font: inherit; color: var(--green); border: 1px solid #a9bba9; border-radius: 5px; min-height: 38px; padding: 6px 10px; background-color: var(--paper); }
+.scenario-deadline:focus-visible, .scenario-retry:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.scenario-retry { margin-top: 7px; font-size: 13px; font-weight: 650; cursor: pointer; }
+.scenario-notice:not(:empty) { margin-bottom: 8px; }
+.scenario-savings { display: grid; gap: 4px; padding: 13px 14px; background: var(--green); color: #fcfdf6; border-radius: 6px; overflow-wrap: anywhere; }
+.scenario-label { color: #dbebdb; font-size: 11px; font-weight: 650; }
+.scenario-saving-value { font: 550 clamp(20px, 2.3vw, 29px)/1.2 var(--sans); font-variant-numeric: tabular-nums; letter-spacing: -.045em; }
+.scenario-comparison { color: #e1ebe0; }
+.scenario-options { margin: 6px 0 0; padding: 0; list-style: none; }
+.scenario-option { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: baseline; padding-block: 11px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.scenario-option:last-child { padding-bottom: 0; border-bottom: 0; }
+.scenario-option-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; font-size: 13px; }
+.scenario-fee { max-width: 14ch; font: 600 12px/1.45 var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
+.scenario-tag { background: #e0ead8; color: #355837; border-radius: 3px; padding: 2px 5px; font-size: 10px; font-weight: 700; }
+.scenario-terms { grid-column: 1 / -1; }
+.scenario-outside { color: #84542c; }
+@media (max-width: 850px) {
+  .scenario-deadline, .scenario-retry { min-height: 44px; font-size: 16px; }
+}

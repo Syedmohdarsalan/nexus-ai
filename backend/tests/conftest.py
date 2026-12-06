@@ -1,3 +1,7 @@
+from contextlib import contextmanager
+from secrets import token_urlsafe
+from threading import Lock
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -9,7 +13,7 @@ from app.main import app
 
 
 @pytest.fixture
-def client():
+def anonymous_client():
     engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
     Base.metadata.create_all(engine)
 
@@ -19,8 +23,40 @@ def client():
 
     app.dependency_overrides[get_db] = test_db
     try:
-        with TestClient(app) as test_client:
+        with TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 31001)) as test_client:
             yield test_client
     finally:
         app.dependency_overrides.clear()
         engine.dispose()
+
+
+def sign_in_owner(client):
+    client.headers["X-Nexus-Request"] = "1"
+    result = client.post("/api/v1/auth/setup", json={"username": "Isha.Khan", "password": token_urlsafe(26)})
+    assert result.status_code == 201, result.text
+
+
+@pytest.fixture
+def client(anonymous_client):
+    sign_in_owner(anonymous_client)
+    return anonymous_client
+
+
+@pytest.fixture
+def workspace_client():
+    """A fresh HTTP client sharing one real session in the test's file-backed database."""
+    lock = Lock()
+    cookies = {}
+
+    @contextmanager
+    def create(**options):
+        with TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 31002), **options) as instance:
+            with lock:
+                if not cookies:
+                    sign_in_owner(instance)
+                    cookies.update(dict(instance.cookies))
+                else:
+                    instance.cookies.update(cookies)
+            instance.headers["X-Nexus-Request"] = "1"
+            yield instance
+    return create

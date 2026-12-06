@@ -1,0 +1,57 @@
+.auth-layout, .team-layout { display: grid; gap: 20px; align-items: start; margin-top: 28px; }
+.auth-layout { grid-template-columns: minmax(300px, 1.1fr) minmax(280px, .9fr); max-width: 1020px; }
+.account-workspace:has(#anonymous:not([hidden])) { max-width: 1150px; }
+.auth-card, .access-guide { padding: clamp(22px, 3.3vw, 42px); }
+.auth-card h2, .access-guide h2 { font-size: 23px; }
+.account-form { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; }
+.auth-card .account-form { margin-top: 24px; }
+.account-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 650; color: #3c534a; }
+.account-form input, .account-form select {
+  min-width: 0; width: 100%; min-height: 44px; border: 1px solid #aab9ad; border-radius: 5px;
+  background: #fffefa; color: var(--ink); padding: 8px 10px; font: 400 15px/1.35 var(--sans);
+}
+.account-form button { justify-self: start; margin-top: 3px; min-height: 44px; }
+.auth-card .primary-button { width: 100%; }
+.field-hint, .form-status { color: var(--muted); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.field-hint { margin-top: -8px; }
+.form-status:empty, .members-status:empty { display: none; }
+.form-status { color: #355d3d; }
+.error { color: #913f2f; }
+.access-guide { background: var(--green); color: #f3f7ec; border-radius: 10px; }
+.access-guide dl { margin: 16px 0 7px; }
+.access-guide dl div { padding-block: 13px; border-top: 1px solid #4e6b5c; }
+.access-guide dt { font-size: 14px; font-weight: 650; color: #d6ebb9; }
+.access-guide dd { font-size: 14px; line-height: 1.5; margin: 5px 0 0; color: #e4eee4; }
+.access-guide a { display: inline-flex; align-items: center; min-height: 44px; gap: 5px; color: #f3f7ec; font-size: 14px; text-underline-offset: 3px; }
+.signed-in { margin-top: 24px; padding: 18px 22px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.identity-group { display: flex; align-items: center; gap: 13px; min-width: 0; flex: 1 1 170px; }
+.identity-group div { min-width: 0; } .identity-group h2 { overflow-wrap: anywhere; }
+.identity-group p { margin-top: 3px; color: var(--muted); font-size: 13px; }
+.user-monogram { width: 40px; height: 40px; flex: none; border-radius: 9px; display: grid; place-items: center; background: #e1ebd8; color: #385337; font: 650 15px/1 var(--sans); }
+.team-layout { margin-top: 18px; grid-template-columns: minmax(0,1.6fr) minmax(285px,1fr); }
+.team-heading { display: flex; gap: 9px; align-items: center; }
+#member-count { background: #e8eee3; color: #38583b; padding: 3px 7px; border-radius: 5px; font: 12px/1 var(--mono); }
+#member-count:empty { display: none; }
+.add-shortcut { display: none; color: var(--green); font-size: 13px; text-underline-offset: 3px; }
+.members-status, #retry-members { margin: 14px 20px; font-size: 13px; }
+#team-list { margin: 0; padding: 0 20px; list-style: none; }
+.member { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; column-gap: 8px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+.member:last-child { border-bottom: 0; }
+.member-info { display: grid; gap: 3px; min-width: 0; }
+.member-info strong { overflow-wrap: anywhere; font-size: 14px; }
+.member-info span, .member-state { color: var(--muted); font-size: 12px; }
+.member-state { padding: 3px 7px; background: #e6e9e3; border-radius: 4px; }
+.member-state[data-enabled="true"] { color: #35613b; background: #e3eedb; }
+.member-edit { grid-column: 1/-1; }
+.member-edit summary { width: fit-content; cursor: pointer; font-size: 13px; font-weight: 600; color: #315940; padding: 7px 0; }
+.member-form { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; padding: 10px 0; }
+.member-form .form-status { grid-column: 1/-1; }
+.create-card .account-form { padding: 20px; }
+@media (max-width: 740px) {
+  .auth-layout, .team-layout { grid-template-columns: minmax(0,1fr); gap: 14px; }
+  .auth-layout { max-width: 560px; }
+  .member-edit summary { min-height: 44px; align-content: center; }
+  .add-shortcut { display: inline-flex; align-items: center; min-height: 44px; }
+  .account-form input, .account-form select { font-size: 16px; }
+  .secondary-button { min-height: 44px; }
+}

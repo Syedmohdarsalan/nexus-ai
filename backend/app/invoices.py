@@ -3,13 +3,14 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from .auth import require_reader, require_reviewer
 from .database import get_db
 from .models import Invoice, invoice_identity
 from .schemas import InvoiceCreate, InvoiceRead
 
 router = APIRouter(prefix="/api/v1/invoices", tags=["Invoices"])
 
-@router.post("", response_model=InvoiceRead, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=InvoiceRead, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_reviewer)])
 def create_invoice(payload: InvoiceCreate, db: Session = Depends(get_db)):
     invoice = Invoice(**payload.model_dump())
     db.add(invoice)
@@ -28,7 +29,7 @@ def create_invoice(payload: InvoiceCreate, db: Session = Depends(get_db)):
     db.refresh(invoice)
     return invoice
 
-@router.get("", response_model=list[InvoiceRead])
+@router.get("", response_model=list[InvoiceRead], dependencies=[Depends(require_reader)])
 def list_invoices(
     limit: int = Query(100, ge=1, le=100),
     offset: int = Query(0, ge=0),
@@ -36,7 +37,7 @@ def list_invoices(
 ):
     return db.scalars(select(Invoice).order_by(Invoice.id).offset(offset).limit(limit)).all()
 
-@router.get("/{invoice_id}", response_model=InvoiceRead)
+@router.get("/{invoice_id}", response_model=InvoiceRead, dependencies=[Depends(require_reader)])
 def get_invoice(invoice_id: int, db: Session = Depends(get_db)):
     invoice = db.get(Invoice, invoice_id)
     if invoice is None:

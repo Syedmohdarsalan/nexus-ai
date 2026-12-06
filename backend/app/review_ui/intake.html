@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Invoice intake · NEXUS AI</title>
+  <link rel="stylesheet" href="/review-assets/review.css">
+  <link rel="stylesheet" href="/review-assets/intake.css">
+  <script type="module" src="/review-assets/intake.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to invoice intake</a>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a class="brand" href="/review" aria-label="NEXUS AI home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>NEXUS AI</a>
+      <span class="area">Finance operations</span>
+      <nav class="workspace-nav" aria-label="Workspace"><a href="/review">Review queue</a><a href="/intake" aria-current="page">Import CSV</a><a href="/docs">API reference <span aria-hidden="true">↗</span></a></nav>
+      <a id="nav-account" class="account-link" href="/account">Account</a>
+    </div>
+  </header>
+  <main id="main" class="workspace intake-workspace">
+    <div class="page-heading">
+      <div><h1>Invoice intake</h1><p class="subtitle">Preview a CSV, check rejected rows, then save valid invoices for review.</p></div>
+    </div>
+    <section id="access-panel" class="panel access-panel" hidden><h2>Account access</h2><p></p><a class="state-action" href="/account">Continue</a></section>
+    <div class="intake-layout" id="intake-layout" hidden>
+      <section class="panel upload-panel" aria-labelledby="upload-title">
+        <div class="panel-heading"><h2 id="upload-title">Upload invoices</h2></div>
+        <div id="drop-zone" class="drop-zone">
+          <span class="csv-mark" aria-hidden="true">CSV</span>
+          <div class="drop-copy">
+            <h3 id="file-label">Drop a CSV file here</h3>
+            <p id="file-guidance">UTF-8 CSV · Up to 1 MiB · 5,000 invoice rows</p>
+          </div>
+          <div class="drop-actions">
+            <button type="button" id="choose-file" class="intake-primary">Choose CSV</button>
+            <input type="file" id="csv-file" accept=".csv,text/csv" aria-label="Invoice CSV file" hidden>
+            <button type="button" id="use-sample" class="intake-secondary">Use sample CSV</button>
+          </div>
+        </div>
+      </section>
+      <section id="format-panel" class="panel format-panel" aria-labelledby="format-title">
+        <div class="panel-heading"><h2 id="format-title">CSV format</h2><a href="/intake/sample.csv" download="fraud_test_invoices.csv">Download sample <span aria-hidden="true">↓</span></a></div>
+        <dl class="format-list">
+          <div><dt>invoice_number</dt><dd>Supplier's invoice number</dd></div>
+          <div><dt>vendor_name</dt><dd>Supplier name</dd></div>
+          <div><dt>amount_minor</dt><dd>Whole paise or cents</dd></div>
+          <div><dt>currency</dt><dd>INR, USD or EUR</dd></div>
+          <div><dt>due_date</dt><dd>YYYY-MM-DD</dd></div>
+        </dl>
+      </section>
+    </div>
+    <p id="intake-status" class="intake-status" role="status" aria-atomic="true"></p>
+    <div id="error-box" class="intake-error" hidden>
+      <p id="intake-error" role="alert"></p>
+      <button type="button" class="intake-secondary" id="retry-preview" hidden>Retry preview</button>
+    </div>
+    <section id="report" class="panel report-panel" aria-labelledby="report-title" hidden>
+      <div class="report-head">
+        <div><h2 id="report-title" tabindex="-1">Preview results</h2><p id="report-caption"></p></div>
+        <div class="report-actions">
+          <button type="button" id="import-valid" class="intake-primary" hidden disabled>Import valid invoices</button>
+          <a id="review-invoices" class="intake-primary" href="/review?priority=all" hidden>Review invoices <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <dl id="report-counts" class="report-counts"></dl>
+      <div id="report-tables"></div>
+    </section>
+    <noscript>Enable JavaScript to preview and import a CSV.</noscript>
+  </main>
+</body>
+</html>

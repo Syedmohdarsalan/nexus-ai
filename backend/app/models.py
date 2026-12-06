@@ -1,6 +1,6 @@
 """Persistent invoice model. Money is stored in integer minor units (paise/cents)."""
 from datetime import date
-from sqlalchemy import BigInteger, CheckConstraint, Date, Index, String, UniqueConstraint, event
+from sqlalchemy import BigInteger, CheckConstraint, Date, ForeignKey, Index, JSON, String, UniqueConstraint, event
 from sqlalchemy.orm import Mapped, mapped_column
 from .database import Base
 
@@ -33,3 +33,49 @@ class Invoice(Base):
 @event.listens_for(Invoice, "before_insert")
 def set_invoice_identity(mapper, connection, invoice):
     invoice.vendor_key, invoice.invoice_key = invoice_identity(invoice.vendor_name, invoice.invoice_number)
+
+
+class InvoiceReviewEvent(Base):
+    __tablename__ = "invoice_review_events"
+    __table_args__ = (
+        UniqueConstraint("invoice_id", "request_id", name="uq_review_invoice_request"),
+        CheckConstraint("version >= 1", name="ck_review_version"),
+        CheckConstraint("state IN ('open','cleared','escalated')", name="ck_review_state"),
+    )
+    invoice_id: Mapped[int] = mapped_column(ForeignKey("invoices.id"), primary_key=True)
+    version: Mapped[int] = mapped_column(primary_key=True)
+    state: Mapped[str] = mapped_column(String(12))
+    reviewer: Mapped[str] = mapped_column(String(80))
+    reviewer_user_id: Mapped[int | None] = mapped_column(ForeignKey("user_accounts.id"))
+    note: Mapped[str] = mapped_column(String(1000))
+    created_at: Mapped[str] = mapped_column(String(32))
+    request_id: Mapped[str] = mapped_column(String(36))
+    assessment: Mapped[dict] = mapped_column(JSON)
+
+
+class UserAccount(Base):
+    __tablename__ = "user_accounts"
+    __table_args__ = (
+        CheckConstraint("role IN ('admin','reviewer','viewer')", name="ck_user_role"),
+        UniqueConstraint("username_key", name="uq_user_username_key"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(64))
+    username_key: Mapped[str] = mapped_column(String(64))
+    password_hash: Mapped[str] = mapped_column(String(180))
+    role: Mapped[str] = mapped_column(String(8))
+    enabled: Mapped[bool] = mapped_column(default=True)
+
+
+class UserSession(Base):
+    __tablename__ = "user_sessions"
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user_accounts.id"), index=True)
+    expires_at: Mapped[int] = mapped_column(BigInteger, index=True)
+
+
+class LoginThrottle(Base):
+    __tablename__ = "login_throttles"
+    bucket: Mapped[str] = mapped_column(String(64), primary_key=True)
+    attempts: Mapped[int]
+    expires_at: Mapped[int] = mapped_column(BigInteger, index=True)
