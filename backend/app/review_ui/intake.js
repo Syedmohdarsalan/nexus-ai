@@ -262,6 +262,7 @@ async function start() {
     const session = await getSession();
     syncNavigation(session, "/intake");
     if (!session.authenticated) { signIn("/intake"); return; }
+    if (session.user.role === "customer") { location.replace("/support"); return; }
     canImport = mayWrite(session.user);
     if (canImport) { byId("intake-layout").hidden = false; return; }
     const panel = byId("access-panel");

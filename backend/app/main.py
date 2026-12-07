@@ -5,6 +5,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from .auth import router as auth_router
+from .assistant_api import router as assistant_router
+from .support import router as support_router
 from .csv_ingestion import router as csv_router
 from .invoices import router
 from .payment_scenarios import router as scenarios_router
@@ -19,6 +21,8 @@ app = FastAPI(
 )
 app.add_middleware(WorkspaceHTTP)
 app.include_router(auth_router)
+app.include_router(assistant_router)
+app.include_router(support_router)
 app.include_router(router)
 app.include_router(csv_router)
 app.include_router(risk_router)
@@ -56,6 +60,27 @@ def account():
 @app.get("/review", response_class=FileResponse, include_in_schema=False)
 def review_dashboard():
     return FileResponse(review_ui / "index.html")
+
+
+@app.get("/assistant", response_class=FileResponse, include_in_schema=False)
+def assistant():
+    return FileResponse(review_ui / "assistant.html")
+
+
+@app.get("/support", response_class=FileResponse, include_in_schema=False)
+def support():
+    return FileResponse(review_ui / "support.html")
+
+
+@app.get("/risk-lab", response_class=FileResponse, include_in_schema=False)
+def risk_lab():
+    return FileResponse(review_ui / "risk-lab.html")
+
+
+@app.get("/api/v1/evaluation", response_class=FileResponse, tags=["Evaluation"],
+         summary="Read the aggregate synthetic holdout results")
+def evaluation():
+    return FileResponse(review_ui.parents[1] / "evaluation" / "results.json", media_type="application/json")
 
 
 @app.get("/intake", response_class=FileResponse, include_in_schema=False)

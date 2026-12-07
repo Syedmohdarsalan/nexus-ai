@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light">
+  <title>Customer support · NEXUS AI</title>
+  <link rel="stylesheet" href="/review-assets/review.css"><link rel="stylesheet" href="/review-assets/support.css">
+  <script type="module" src="/review-assets/support.js"></script>
+</head><body>
+  <a class="skip" href="#main">Skip to support</a>
+  <header class="masthead"><div class="masthead-inner">
+    <a class="brand" href="/review" aria-label="NEXUS AI home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>NEXUS AI</a>
+    <span class="area">Finance operations</span>
+    <nav class="workspace-nav" aria-label="Workspace"><a href="/review">Review queue</a><a href="/risk-lab">Risk lab</a><a href="/assistant">Assistant</a><a aria-current="page" href="/support">Support</a><a href="/intake">Import CSV</a></nav>
+    <a id="nav-account" class="account-link" href="/account">Account</a>
+  </div></header>
+  <main class="workspace" id="main">
+    <div class="page-heading"><div><h1>Customer support</h1><p id="subtitle" class="subtitle">Contact the team and follow your support conversations.</p></div></div>
+    <p class="support-notice" id="notice" role="status" aria-atomic="true">Checking account access…</p>
+    <section id="guest" class="panel support-card" hidden>
+      <h2>Access your support inbox</h2><p>Sign in to read your tickets, or create a customer account to send your first request.</p>
+      <div class="support-actions"><a class="support-primary" href="/account?mode=signin&amp;next=%2Fsupport">Sign in</a><a class="support-secondary" href="/account?mode=signup&amp;next=%2Fsupport">Create customer account</a></div>
+    </section>
+    <div id="inbox" hidden>
+      <details id="composer" class="panel support-card" hidden>
+        <summary>Open a support ticket</summary><form id="new-ticket" class="support-form">
+          <label>Subject<input id="subject" required maxlength="160"></label>
+          <label>Message<textarea id="opening-message" required maxlength="4000" rows="4"></textarea></label>
+          <button class="support-primary" type="submit">Send ticket</button><p role="status" class="support-feedback"></p>
+        </form>
+      </details>
+      <div class="support-layout">
+        <section class="panel" aria-labelledby="tickets-title">
+          <div class="panel-heading"><h2 id="tickets-title">Tickets</h2><button class="quiet-button" id="refresh" type="button">Refresh</button></div>
+          <label class="support-filter">Status <select id="filter"><option value="">All tickets</option><option value="open">Open</option><option value="closed">Closed</option></select></label>
+          <ul id="tickets" class="ticket-list"></ul>
+          <p id="empty" class="support-empty" hidden></p>
+          <div class="pagination"><span id="range"></span><div><button type="button" id="previous" aria-label="Previous tickets">←</button><button type="button" id="next" aria-label="Next tickets">→</button></div></div>
+        </section>
+        <section id="conversation" class="panel" aria-labelledby="ticket-title">
+          <div class="panel-heading"><h2 id="ticket-title" tabindex="-1">Conversation</h2><button type="button" id="change-state" class="quiet-button" hidden></button></div>
+          <p id="detail-note" class="support-empty">Select a ticket to read its conversation.</p><ol id="messages" class="support-messages"></ol>
+          <form id="reply-form" class="support-form" hidden><label>Reply<textarea id="reply-text" maxlength="4000" rows="3" required></textarea></label>
+            <button class="support-primary" type="submit">Send reply</button><p role="status" class="support-feedback"></p>
+          </form>
+        </section>
+      </div>
+    </div>
+    <noscript>Enable JavaScript to open support tickets.</noscript>
+  </main>
+</body></html>

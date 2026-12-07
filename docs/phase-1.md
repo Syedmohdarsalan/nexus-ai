@@ -11,6 +11,9 @@
 | Reviewer decisions | Escalate, clear and reopen invoices. Each new event retains its signed-in reviewer, note, UTC timestamp, version and risk evidence. Identical retries reuse the event and conflicting writes receive HTTP 409. |
 | Payment fee comparison | Compare three simulated offers for a live or demo invoice. A one-to-five-day deadline filters eligible offers. The panel shows settlement times, estimated fees and savings against the fastest eligible option. |
 | Private team workspace | One installation serves one shared ledger. Administrators manage viewer, reviewer and administrator accounts. Live data requires a session, while synthetic demo browsing is public on the local server. |
+| Customer support and sign-up | Customers register and follow their own ticket history. Reviewers and administrators manage the inbox. |
+| Grounded local assistant | Public guidance, demo comparisons, authorized invoice facts and support statuses have source links. The interface identifies local model and fallback answers. |
+| Offline risk evaluation | A reproducible chronological benchmark compares Isolation Forest with the existing rules, with precision, recall, confusion counts and a visible Risk lab. |
 
 The browser walkthrough starts with the eight-row CSV and ends with a recorded decision. [Run the app and follow the walkthrough](../README.md#import-and-review-the-sample) · [Synthetic dataset and query benchmarks](demo-store.md)
 
@@ -18,8 +21,8 @@ The browser walkthrough starts with the eight-row CSV and ends with a recorded d
 
 | Planned area | Intended result |
 | --- | --- |
-| Machine-learning risk scoring | Evaluate a trained model on labeled invoice or transaction data and measure its detection performance. Current risk flags come from explicit rules. |
+| Labeled pilot evaluation | Evaluate on independently labeled, de-identified pilot invoices. Review misses, false alerts and reviewer capacity before considering operational use. |
 | Payment reliability and routing | Model provider reliability and variable settlement times, then evaluate routing decisions against measured outcomes. |
-| Financial assistant | Explain risks and costs with an LLM using the underlying financial records as evidence. |
+| Assistant evaluation | Measure answer relevance and evidence coverage on a fixed set of customer and employee questions. |
 
 Payment execution, a payment-provider integration and a production deployment remain future work. The current review decision records a human judgment about an invoice.

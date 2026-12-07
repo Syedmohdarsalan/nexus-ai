@@ -1,0 +1,9 @@
+I built a customer support desk and a local, source-backed assistant for NEXUS AI, my invoice review project. The 43-second demo follows a customer question from a private ticket to a staff reply, then asks the assistant why a synthetic freight invoice was flagged.
+
+The most important design decision was who gets to see what. Customers see their own tickets. Employees with invoice access can ask about the team’s records. The local model selects relevant evidence, and the application supplies the figures and links behind each answer.
+
+I also tested an Isolation Forest against the current review rules. On 2,400 held-out synthetic invoices, it caught 96 of 117 injected anomalies and raised 174 false alerts. The rules caught 47 and raised 209. That gives me a baseline for the next milestone: an evaluation on independently labeled, de-identified pilot data.
+
+Code, demo videos and the engineering guide: https://github.com/Syedmohdarsalan/nexus-ai
+
+#SoftwareEngineering #MachineLearning #FinTech

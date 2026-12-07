@@ -77,7 +77,13 @@ def test_invoice_review_in_browser(engine, local_app):
                 page.goto("/account")
                 playwright.expect(page.locator("#team-list li").first).to_contain_text("Taylor.Shah")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (engine, width, "account")
+                page.goto("/risk-lab")
+                playwright.expect(page.locator("#lab-total")).to_have_text("2,400")
+                playwright.expect(page.locator("#lab-counts tr").first).to_contain_text("96")
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (engine, width, "risk lab")
                 page.goto("/review?source=demo")
+                page.locator('.metric[data-priority="high"]').click()
+                playwright.expect(page.locator("#priority")).to_have_value("high")
                 row = page.locator(".row").first
                 row.click()
                 playwright.expect(page.locator("#event-list li").first).to_contain_text("Mira Shah")
@@ -121,6 +127,7 @@ def test_invoice_review_in_browser(engine, local_app):
             playwright.expect(page.locator("#team-list")).to_contain_text("Demo.Viewer")
             page.locator("#sign-out").click()
             page.wait_for_url("**/review?source=demo")
+            playwright.expect(page.locator(".row").first).to_be_visible()
             assert page.request.get("/api/v1/invoices").status == 401
             page.goto("/account?next=/intake")
             page.locator("#auth-username").fill("Demo.Viewer")

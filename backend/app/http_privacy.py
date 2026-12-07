@@ -28,7 +28,8 @@ class WorkspaceHTTP:
         async def private_send(message):
             if message["type"] == "http.response.start":
                 headers = MutableHeaders(scope=message)
-                headers["Cache-Control"] = "no-store" if path.startswith("/api/") or path in ("/", "/account", "/intake", "/review") else "no-cache"
+                document = path in ("/", "/account", "/intake", "/review", "/assistant", "/support", "/risk-lab")
+                headers["Cache-Control"] = "no-store" if document or path.startswith("/api/") else "no-cache"
                 headers["X-Content-Type-Options"] = "nosniff"
                 headers["Referrer-Policy"] = "no-referrer"
                 headers["X-Frame-Options"] = "DENY"

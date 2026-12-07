@@ -140,8 +140,16 @@ function invoiceRow(invoice) {
 }
 
 function setCounts(counts) {
+  const total = counts ? Object.values(counts).reduce((sum, value) => sum + value, 0) : 0;
   for (const key of Object.keys(priorities)) {
-    byId("count-" + key).textContent = counts ? counts[key].toLocaleString("en-US") : "—";
+    const count = byId("count-" + key);
+    const card = count.closest("button");
+    const share = total ? counts[key] / total : 0;
+    count.textContent = counts ? counts[key].toLocaleString("en-US") : "—";
+    card.querySelector("progress").value = share;
+    card.querySelector("small").textContent = counts ? share.toLocaleString("en-US", { style: "percent", maximumFractionDigits: 1 }) + " of invoices" : "Loading…";
+    card.setAttribute("aria-pressed", String(byId("priority").value === key));
+    card.disabled = !counts;
   }
 }
 
@@ -320,6 +328,7 @@ function eligibleForFilters(invoice) {
 }
 
 function changeSource(value, updateAddress = true) {
+  if (value === "live" && accountSession?.user?.role === "customer") return;
   if (value === "live" && !accountSession?.authenticated) {
     const next = new URL(location.href);
     next.searchParams.set("source", "live");
@@ -343,6 +352,13 @@ for (const control of document.querySelectorAll('input[name="source"]')) {
   control.addEventListener("change", () => changeSource(control.value));
 }
 byId("priority").addEventListener("change", changeFilters);
+for (const card of document.querySelectorAll("button[data-priority]")) {
+  card.addEventListener("click", () => {
+    const filter = byId("priority");
+    filter.value = filter.value === card.dataset.priority ? "all" : card.dataset.priority;
+    changeFilters();
+  });
+}
 byId("currency").addEventListener("change", changeFilters);
 byId("review-state").addEventListener("change", changeFilters);
 byId("refresh").addEventListener("click", () => loadPage());
@@ -377,7 +393,13 @@ async function start() {
       signIn(livePath);
       return;
     }
-    const useDemo = initialSource === "demo" || !accountSession.authenticated;
+    const customer = accountSession.user?.role === "customer";
+    if (customer) {
+      document.querySelector('input[value="live"]').disabled = true;
+      document.querySelector(".sources").title = "Customer accounts can explore the demo dataset.";
+      clearInvoiceLink();
+    }
+    const useDemo = customer || initialSource === "demo" || !accountSession.authenticated;
     changeSource(useDemo ? "demo" : "live", false);
   } catch {
     document.querySelector(".review-layout").hidden = true;

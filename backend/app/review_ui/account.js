@@ -1,9 +1,10 @@
 import { appRequest, getSession, syncNavigation, safeNext, accountChanged, accessProblem } from "./session.js";
 
 const field = (id) => document.getElementById(id);
-const roles = { viewer: "Viewer", reviewer: "Reviewer", admin: "Administrator" };
+const roles = { viewer: "Viewer", reviewer: "Reviewer", admin: "Administrator", customer: "Customer" };
 const authPath = "/api/v1/auth";
 let account;
+let mode = "signin";
 
 function el(tag, className, text) {
   const item = document.createElement(tag);
@@ -44,7 +45,9 @@ function busy(form, working) {
 
 function roleSelect(value) {
   const select = el("select");
-  for (const [id, title] of Object.entries(roles)) select.add(new Option(title, id, false, value === id));
+  for (const [id, title] of Object.entries(roles)) {
+    if ((value === "customer") === (id === "customer")) select.add(new Option(title, id, false, value === id));
+  }
   return select;
 }
 
@@ -71,7 +74,8 @@ function renderMember(member) {
   save.type = "submit";
   const result = el("p", "form-status", "");
   result.setAttribute("role", "status");
-  editor.append(roleLabel, statusLabel, save, result);
+  if (member.role !== "customer") editor.append(roleLabel);
+  editor.append(statusLabel, save, result);
   editor.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (save.disabled) return;
@@ -83,7 +87,9 @@ function renderMember(member) {
     }
     busy(editor, true);
     try {
-      const updated = await write("/users/" + member.id, { role: changedRole, enabled: isEnabled }, "PATCH");
+      const changes = { enabled: isEnabled };
+      if (member.role !== "customer") changes.role = changedRole;
+      const updated = await write("/users/" + member.id, changes, "PATCH");
       if (updated.id === account.user.id) {
         accountChanged();
         location.replace("/account");
@@ -131,19 +137,36 @@ function display(session) {
     field("account-subtitle").textContent = admin ? "Manage the people who can access this workspace." : "Your signed-in identity and workspace access.";
     field("identity-title").textContent = session.user.username;
     field("identity-role").textContent = roles[session.user.role];
+    field("customer-support").hidden = session.user.role !== "customer";
     field("user-monogram").textContent = Array.from(session.user.username).slice(0, 2).join("").toUpperCase();
     if (admin) loadTeam();
     return;
   }
-  const setup = session.setup_required;
-  field("account-title").textContent = setup ? "Set up your workspace" : "Sign in";
-  field("account-subtitle").textContent = setup ? "Create the first administrator account for this local workspace." : "Open your local invoice workspace with your team credentials.";
-  field("auth-title").textContent = setup ? "Administrator credentials" : "Workspace credentials";
-  field("auth-submit").textContent = setup ? "Create administrator account" : "Sign in";
-  field("auth-password").autocomplete = setup ? "new-password" : "current-password";
-  field("auth-password").minLength = setup ? 15 : 1;
+  const params = new URLSearchParams(location.search);
+  mode = params.get("mode") || (session.setup_required ? "setup" : "signin");
+  if (!["signup", "signin", "setup"].includes(mode) || (mode === "setup" && !session.setup_required)) mode = "signin";
+  const setup = mode === "setup";
+  const signup = mode === "signup";
+  field("account-title").textContent = setup ? "Set up your workspace" : signup ? "Create a customer account" : "Sign in";
+  field("account-subtitle").textContent = setup ? "Create the first administrator account for this local workspace." :
+    signup ? "Start a private support conversation and follow replies from the team." : "Use your existing customer or team account.";
+  field("auth-title").textContent = setup ? "Administrator credentials" : signup ? "Customer credentials" : "Account credentials";
+  const choices = [["signin", "Existing account"], ["signup", "New customer"]];
+  if (session.setup_required) choices.push(["setup", "First administrator"]);
+  field("auth-modes").replaceChildren(...choices.map(([value, title]) => {
+    const link = el("a", "", title);
+    const address = new URLSearchParams({ mode: value });
+    const next = safeNext(params.get("next"));
+    if (next) address.set("next", next);
+    link.href = "/account?" + address;
+    if (mode === value) link.setAttribute("aria-current", "page");
+    return link;
+  }));
+  field("auth-submit").textContent = setup ? "Create administrator account" : signup ? "Create customer account" : "Sign in";
+  field("auth-password").autocomplete = mode !== "signin" ? "new-password" : "current-password";
+  field("auth-password").minLength = mode !== "signin" ? 15 : 1;
   field("auth-password").maxLength = 128;
-  field("setup-username-hint").hidden = field("setup-password-hint").hidden = !setup;
+  field("setup-username-hint").hidden = field("setup-password-hint").hidden = mode === "signin";
 }
 
 field("auth-form").addEventListener("submit", async (event) => {
@@ -151,16 +174,16 @@ field("auth-form").addEventListener("submit", async (event) => {
   const form = event.currentTarget;
   if (!account || field("auth-submit").disabled) return;
   const name = field("auth-username");
-  if (account.setup_required && !validName(name)) return;
+  if (mode !== "signin" && !validName(name)) return;
   const payload = { username: name.value.trim(), password: field("auth-password").value };
   busy(form, true);
-  feedback(field("auth-status"), account.setup_required ? "Creating the account…" : "Signing in…");
+  feedback(field("auth-status"), mode !== "signin" ? "Creating the account…" : "Signing in…");
   try {
-    const session = await write(account.setup_required ? "/setup" : "/login", payload);
+    const session = await write(mode === "signin" ? "/login" : "/" + mode, payload);
     field("auth-password").value = "";
     accountChanged();
     const next = safeNext(new URLSearchParams(location.search).get("next"));
-    if (next) { location.replace(next); return; }
+    if (next || session.user.role === "customer") { location.replace(accountDestination(session, next)); return; }
     feedback(field("auth-status"), "");
     display(session);
     field("account-title").tabIndex = -1;
@@ -198,10 +221,15 @@ field("sign-out").addEventListener("click", async () => {
   finally { field("sign-out").disabled = false; }
 });
 
+function accountDestination(session, next) {
+  if (session.user.role === "customer" && (!next || next === "/intake" || next.startsWith("/review") && !next.includes("source=demo"))) return "/support";
+  return next || "/account";
+}
+
 try {
   const session = await getSession();
   const next = safeNext(new URLSearchParams(location.search).get("next"));
-  if (session.authenticated && next) location.replace(next);
+  if (session.authenticated && next) location.replace(accountDestination(session, next));
   else display(session);
 } catch {
   field("account-subtitle").textContent = "Workspace access";

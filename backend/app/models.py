@@ -56,7 +56,7 @@ class InvoiceReviewEvent(Base):
 class UserAccount(Base):
     __tablename__ = "user_accounts"
     __table_args__ = (
-        CheckConstraint("role IN ('admin','reviewer','viewer')", name="ck_user_role"),
+        CheckConstraint("role IN ('admin','reviewer','viewer','customer')", name="ck_user_role"),
         UniqueConstraint("username_key", name="uq_user_username_key"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -79,3 +79,34 @@ class LoginThrottle(Base):
     bucket: Mapped[str] = mapped_column(String(64), primary_key=True)
     attempts: Mapped[int]
     expires_at: Mapped[int] = mapped_column(BigInteger, index=True)
+
+
+class SupportTicket(Base):
+    __tablename__ = "support_tickets"
+    __table_args__ = (
+        UniqueConstraint("customer_id", "request_id", name="uq_ticket_customer_request"),
+        CheckConstraint("status IN ('open','closed')", name="ck_ticket_status"),
+        Index("ix_support_customer_id", "customer_id", "id"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    customer_id: Mapped[int] = mapped_column(ForeignKey("user_accounts.id"))
+    subject: Mapped[str] = mapped_column(String(160))
+    status: Mapped[str] = mapped_column(String(8))
+    created_at: Mapped[str] = mapped_column(String(32))
+    updated_at: Mapped[str] = mapped_column(String(32))
+    request_id: Mapped[str] = mapped_column(String(36))
+
+
+class SupportMessage(Base):
+    __tablename__ = "support_messages"
+    __table_args__ = (
+        UniqueConstraint("ticket_id", "author_id", "request_id", name="uq_support_reply_request"),
+        Index("ix_support_message_ticket", "ticket_id", "id"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ticket_id: Mapped[int] = mapped_column(ForeignKey("support_tickets.id"))
+    author_id: Mapped[int] = mapped_column(ForeignKey("user_accounts.id"))
+    author_role: Mapped[str] = mapped_column(String(8))
+    body: Mapped[str] = mapped_column(String(4000))
+    created_at: Mapped[str] = mapped_column(String(32))
+    request_id: Mapped[str] = mapped_column(String(36))

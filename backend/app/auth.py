@@ -18,7 +18,8 @@ from .models import UserAccount, UserSession
 
 
 router = APIRouter(prefix="/api/v1/auth", tags=["Accounts"])
-Role = Literal["admin", "reviewer", "viewer"]
+TeamRole = Literal["admin", "reviewer", "viewer"]
+Role = Literal["admin", "reviewer", "viewer", "customer"]
 SESSION_COOKIE = "nexus_session"
 SESSION_SECONDS = 8 * 60 * 60
 Username = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=64,
@@ -32,12 +33,12 @@ class Credentials(BaseModel):
 
 
 class NewUser(Credentials):
-    role: Role
+    role: TeamRole
 
 
 class ChangeUser(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    role: Role | None = None
+    role: TeamRole | None = None
     enabled: bool | None = Field(default=None, strict=True)
 
     @model_validator(mode="after")
@@ -80,11 +81,18 @@ def optional_user(request: Request, db: Session = Depends(get_db)) -> UserInfo |
     return UserInfo.model_validate(row) if row else None
 
 
-def require_reader(request: Request, db: Session = Depends(get_db)) -> UserInfo:
+def require_authenticated(request: Request, db: Session = Depends(get_db)) -> UserInfo:
     user = optional_user(request, db)
     if user is None:
         raise HTTPException(401, "Sign in to continue.")
     require_csrf(request)
+    return user
+
+
+def require_reader(request: Request, db: Session = Depends(get_db)) -> UserInfo:
+    user = require_authenticated(request, db)
+    if user.role == "customer":
+        raise HTTPException(403, "A team account is required for live invoices.")
     return user
 
 
@@ -136,17 +144,34 @@ def _start_session(db: Session, user: UserAccount, request: Request, response: R
 @router.get("/session", response_model=SessionInfo)
 def session_status(request: Request, db: Session = Depends(get_db)):
     user = optional_user(request, db)
-    setup_required = user is None and db.scalar(select(UserAccount.id).limit(1)) is None
+    setup_required = user is None and db.scalar(select(UserAccount.id).where(UserAccount.role == "admin").limit(1)) is None
     return SessionInfo(authenticated=user is not None, setup_required=setup_required, user=user)
 
 
 @router.post("/setup", response_model=SessionInfo, status_code=201, dependencies=[Depends(require_local_setup)])
 def setup(payload: Credentials, request: Request, response: Response, db: Session = Depends(get_db)):
     lock_writes(db)
-    if db.scalar(select(UserAccount.id).limit(1)) is not None:
+    if db.scalar(select(UserAccount.id).where(UserAccount.role == "admin").limit(1)) is not None:
         raise HTTPException(409, "This installation already has an administrator.")
-    user = UserAccount(id=1, username=payload.username, username_key=payload.username.lower(), role="admin",
+    if db.scalar(select(UserAccount.id).where(UserAccount.username_key == payload.username.lower())) is not None:
+        raise HTTPException(409, "That username is in use.")
+    user = UserAccount(username=payload.username, username_key=payload.username.lower(), role="admin",
                        enabled=True, password_hash=hash_password(payload.password.get_secret_value()))
+    db.add(user)
+    db.flush()
+    return _start_session(db, user, request, response)
+
+
+@router.post("/signup", response_model=SessionInfo, status_code=201, dependencies=[Depends(require_csrf)])
+def customer_signup(payload: Credentials, request: Request, response: Response, db: Session = Depends(get_db)):
+    key = payload.username.lower()
+    # Public registrations have a separate peer budget from existing users' sign-ins.
+    reserve_login(db, request, key, namespace="signup")
+    password_hash = hash_password(payload.password.get_secret_value())
+    lock_writes(db)
+    if db.scalar(select(UserAccount.id).where(UserAccount.username_key == key)) is not None:
+        raise HTTPException(409, "That username is in use.")
+    user = UserAccount(username=payload.username, username_key=key, role="customer", enabled=True, password_hash=password_hash)
     db.add(user)
     db.flush()
     return _start_session(db, user, request, response)
@@ -201,6 +226,8 @@ def change_user(user_id: int, payload: ChangeUser, db: Session = Depends(get_db)
     user = db.get(UserAccount, user_id)
     if user is None:
         raise HTTPException(404, "Account not found.")
+    if user.role == "customer" and payload.role is not None:
+        raise HTTPException(409, "Create a separate team account to grant team access.")
     role = payload.role if payload.role is not None else user.role
     enabled = payload.enabled if payload.enabled is not None else user.enabled
     if user.enabled and user.role == "admin" and (not enabled or role != "admin"):

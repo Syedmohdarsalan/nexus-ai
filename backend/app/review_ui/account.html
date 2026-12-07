@@ -11,7 +11,7 @@
   <header class="masthead"><div class="masthead-inner">
     <a class="brand" href="/review" aria-label="NEXUS AI home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>NEXUS AI</a>
     <span class="area">Finance operations</span>
-    <nav class="workspace-nav" aria-label="Workspace"><a href="/review">Review queue</a><a href="/intake">Import CSV</a><a href="/docs">API reference <span aria-hidden="true">↗</span></a></nav>
+    <nav class="workspace-nav" aria-label="Workspace"><a href="/review">Review queue</a><a href="/risk-lab">Risk lab</a><a href="/assistant">Assistant</a><a href="/support">Support</a><a href="/intake">Import CSV</a></nav>
     <a id="nav-account" class="account-link" href="/account" aria-current="page">Account</a>
   </div></header>
   <main id="main" class="workspace account-workspace">
@@ -20,6 +20,7 @@
     <div class="auth-layout" id="anonymous" hidden>
       <section class="panel auth-card" aria-labelledby="auth-title">
         <h2 id="auth-title">Workspace credentials</h2>
+        <nav id="auth-modes" class="auth-modes" aria-label="Account options"></nav>
         <form id="auth-form" class="account-form">
           <label>Username<input id="auth-username" name="username" type="text" maxlength="64" autocomplete="username" required spellcheck="false" autocapitalize="none" aria-describedby="setup-username-hint"></label>
           <p id="setup-username-hint" class="field-hint" hidden>3–64 characters. Use letters, digits, periods, underscores or hyphens. Start with a letter or digit.</p>
@@ -30,6 +31,7 @@
         </form>
       </section>
       <aside class="access-guide"><h2>Workspace roles</h2><dl>
+        <div><dt>Customer</dt><dd>Open a private support ticket, read replies and follow its status.</dd></div>
         <div><dt>Viewer</dt><dd>Read the invoice queue, risk evidence and decision history.</dd></div>
         <div><dt>Reviewer</dt><dd>Import invoices and record review decisions.</dd></div>
         <div><dt>Administrator</dt><dd>Manage team access and perform reviewer actions.</dd></div>
@@ -38,11 +40,12 @@
     <section id="signed-in" class="panel signed-in" aria-labelledby="identity-title" hidden>
       <div class="identity-group"><span id="user-monogram" class="user-monogram" aria-hidden="true"></span><div><h2 id="identity-title"></h2><p id="identity-role"></p></div></div>
       <button id="sign-out" class="secondary-button" type="button">Sign out</button>
+      <a id="customer-support" class="state-action" href="/support" hidden>Open customer support</a>
       <p id="signout-status" class="form-status" role="status"></p>
     </section>
     <div id="team" class="team-layout" hidden>
       <section class="panel members-panel" aria-labelledby="team-title">
-        <div class="panel-heading"><div class="team-heading"><h2 id="team-title">Team members</h2><span id="member-count"></span></div><a class="add-shortcut" href="#team-username">Add member ↓</a></div>
+        <div class="panel-heading"><div class="team-heading"><h2 id="team-title">Accounts</h2><span id="member-count"></span></div><a class="add-shortcut" href="#team-username">Add member ↓</a></div>
         <p id="team-status" class="members-status" role="status">Loading team members…</p>
         <button id="retry-members" class="secondary-button" type="button" hidden>Retry</button>
         <ul id="team-list" aria-label="Team members"></ul>

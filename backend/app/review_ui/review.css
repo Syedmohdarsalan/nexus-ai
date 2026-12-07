@@ -239,3 +239,34 @@ button:disabled { opacity: .45; cursor: default; }
   .metric-label .dot { margin-top: 4px; }
   .metric strong { align-self: end; }
 }
+
+/* The queue chart doubles as a keyboard-accessible priority filter. */
+.metrics .metric { position: relative; text-align: left; min-width: 0; gap: 8px; }
+.metric .dot { flex-shrink: 0; }
+.metric small { font: 500 12px/1.4 var(--sans); color: var(--muted); }
+.metric-high small { color: #d1e3d5; }
+.metric progress, .lab-panel progress { appearance: none; width: 100%; border: 0; height: 5px; border-radius: 8px; overflow: hidden; background: var(--track,#e1e8df); color: var(--fill,#397157); }
+.metric progress::-webkit-progress-bar, .lab-panel progress::-webkit-progress-bar { background: var(--track,#e1e8df); }
+.metric progress::-webkit-progress-value, .lab-panel progress::-webkit-progress-value { background: var(--fill,#397157); border-radius: 8px; }
+.metric progress::-moz-progress-bar, .lab-panel progress::-moz-progress-bar { background: var(--fill,#397157); border-radius: 8px; }
+.metric-high { --track: #365d50; --fill: #ffd1b8; }
+.metric-review { --fill: #ac7226; }
+.metric[aria-pressed="true"] { outline: 2px solid var(--focus); outline-offset: 2px; }
+.metrics button:disabled { opacity: 1; cursor: progress; }
+.workspace-footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 15px; margin-top: 24px; border-top: 1px solid var(--line); padding-top: 14px; font-size: 13px; }
+.workspace-footer a { color: var(--green); text-underline-offset: 4px; }
+@media (max-width: 980px) { .masthead-inner .area { display: none; } }
+@media (max-width: 760px) {
+  .masthead-inner { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "brand account" "nav nav"; gap: 0 8px; padding-top: 4px; }
+  .masthead-inner .brand { grid-area: brand; min-height: 44px; }
+  .masthead-inner .account-link { grid-area: account; justify-self: end; }
+  .masthead-inner .workspace-nav { grid-area: nav; margin: 0; gap: 0 clamp(8px,3vw,24px); flex-wrap: wrap; }
+  .workspace-nav a { font-size: clamp(11px,2.8vw,13px); min-height: 44px; }
+}
+@media (max-width:480px) { .metric small { font-size: 11px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .panel, .lab-panel { animation: panel-appear .24s ease-out both; }
+  .metrics button { transition: transform .16s ease, box-shadow .16s ease; }
+  @keyframes panel-appear { from { opacity: .65; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  @media (hover:hover) { .metrics button:hover:enabled { transform: translateY(-2px); box-shadow: 0 4px 14px #123c2b16; } }
+}

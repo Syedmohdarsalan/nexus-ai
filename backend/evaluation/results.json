@@ -1,0 +1,97 @@
+{
+  "seed": 271828,
+  "policy_version": "1.0",
+  "model": "Isolation Forest",
+  "model_config": {
+    "trees": 128,
+    "max_samples": 256,
+    "features": [
+      "log_vendor_ratio",
+      "robust_vendor_deviation",
+      "log_currency_ratio"
+    ]
+  },
+  "splits": {
+    "train": {
+      "rows": 7200,
+      "positives": 376,
+      "negatives": 6824
+    },
+    "validation": {
+      "rows": 2400,
+      "positives": 129,
+      "negatives": 2271
+    },
+    "test": {
+      "rows": 2400,
+      "positives": 117,
+      "negatives": 2283
+    }
+  },
+  "calibration": {
+    "target_alert_rate": 0.110833,
+    "threshold": 0.5115954972546618,
+    "rules_alerts": 266,
+    "model_alerts": 266
+  },
+  "methods": {
+    "rules": {
+      "tp": 47,
+      "fn": 70,
+      "fp": 209,
+      "tn": 2074,
+      "alerts": 256,
+      "precision": 0.183594,
+      "recall": 0.401709,
+      "false_positive_rate": 0.091546
+    },
+    "isolation_forest": {
+      "tp": 96,
+      "fn": 21,
+      "fp": 174,
+      "tn": 2109,
+      "alerts": 270,
+      "precision": 0.355556,
+      "recall": 0.820513,
+      "false_positive_rate": 0.076216
+    }
+  },
+  "scenarios": {
+    "decimal_shift": {
+      "positive": true,
+      "support": 25,
+      "rules_alerts": 8,
+      "model_alerts": 25
+    },
+    "inflated_charge": {
+      "positive": true,
+      "support": 56,
+      "rules_alerts": 39,
+      "model_alerts": 47
+    },
+    "legitimate_bulk": {
+      "positive": false,
+      "support": 94,
+      "rules_alerts": 51,
+      "model_alerts": 69
+    },
+    "legitimate_partial_order": {
+      "positive": false,
+      "support": 45,
+      "rules_alerts": 0,
+      "model_alerts": 31
+    },
+    "omitted_line": {
+      "positive": true,
+      "support": 36,
+      "rules_alerts": 0,
+      "model_alerts": 24
+    },
+    "regular": {
+      "positive": false,
+      "support": 2144,
+      "rules_alerts": 158,
+      "model_alerts": 74
+    }
+  }
+}

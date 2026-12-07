@@ -55,3 +55,6 @@
   .account-form input, .account-form select { font-size: 16px; }
   .secondary-button { min-height: 44px; }
 }
+.auth-modes { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 12px 0 18px; }
+.auth-modes a { padding-block: 6px; color: var(--green); font-size: 13px; text-underline-offset: 3px; }
+.auth-modes a[aria-current] { font-weight: 750; text-decoration: none; }

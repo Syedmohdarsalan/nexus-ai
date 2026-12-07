@@ -15,7 +15,7 @@
     <div class="masthead-inner">
       <a class="brand" href="/review" aria-label="NEXUS AI home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>NEXUS AI</a>
       <span class="area">Finance operations</span>
-      <nav class="workspace-nav" aria-label="Workspace"><a href="/review" aria-current="page">Review queue</a><a href="/intake">Import CSV</a><a href="/docs">API reference <span aria-hidden="true">↗</span></a></nav>
+      <nav class="workspace-nav" aria-label="Workspace"><a href="/review" aria-current="page">Review queue</a><a href="/risk-lab">Risk lab</a><a href="/assistant">Assistant</a><a href="/support">Support</a><a href="/intake">Import CSV</a></nav>
       <a id="nav-account" class="account-link" href="/account">Account</a>
     </div>
   </header>
@@ -31,9 +31,9 @@
     <section id="access-panel" class="panel access-panel" hidden><h2>Account access</h2><p></p><a class="state-action" href="/account">Continue</a></section>
 
     <section class="metrics" aria-label="Invoice counts by priority">
-      <div class="metric metric-high"><span class="metric-label"><i class="dot" aria-hidden="true"></i>High priority</span><strong id="count-high">—</strong></div>
-      <div class="metric metric-review"><span class="metric-label"><i class="dot" aria-hidden="true"></i>Needs review</span><strong id="count-review">—</strong></div>
-      <div class="metric metric-routine"><span class="metric-label"><i class="dot" aria-hidden="true"></i>Routine</span><strong id="count-routine">—</strong></div>
+      <button type="button" class="metric metric-high" data-priority="high" aria-pressed="false"><span class="metric-label"><i class="dot" aria-hidden="true"></i>High priority</span><strong id="count-high">—</strong><progress max="1" value="0" aria-hidden="true"></progress><small></small></button>
+      <button type="button" class="metric metric-review" data-priority="review" aria-pressed="false"><span class="metric-label"><i class="dot" aria-hidden="true"></i>Needs review</span><strong id="count-review">—</strong><progress max="1" value="0" aria-hidden="true"></progress><small></small></button>
+      <button type="button" class="metric metric-routine" data-priority="routine" aria-pressed="false"><span class="metric-label"><i class="dot" aria-hidden="true"></i>Routine</span><strong id="count-routine">—</strong><progress max="1" value="0" aria-hidden="true"></progress><small></small></button>
     </section>
 
     <p id="save-notice" class="save-notice" role="status" hidden></p>
@@ -80,6 +80,7 @@
     </div>
     <p id="status" class="sr-only" role="status" aria-atomic="true"></p>
     <noscript>Enable JavaScript to load the review queue.</noscript>
+    <footer class="workspace-footer"><a href="/risk-lab">Explore the risk evaluation →</a><a href="/docs">API reference</a></footer>
   </main>
 </body>
 </html>

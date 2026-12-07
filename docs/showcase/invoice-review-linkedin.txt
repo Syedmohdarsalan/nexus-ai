@@ -1,0 +1,11 @@
+An $18,450 freight invoice passed validation. It still deserved a second look: the same vendor’s three earlier invoices had a median of $2,050.
+
+That’s one example from NEXUS AI, the invoice review project I’ve been building with Python, FastAPI and SQLite. A reviewer can import a CSV, see exactly which rows need fixing, inspect the evidence behind a flag, and save a decision with a dated audit history.
+
+I’ve now added a payment simulator. For that freight invoice, allowing three days for settlement lowers the modeled fee by $55.50 compared with the one-day option. The walkthrough uses fictional providers and synthetic invoices.
+
+One engineering detail I’m proud of: if a reviewer retries a save after losing the response, the system records the decision only once. And if two reviewers edit at the same time, one can’t silently overwrite the other.
+
+The read-only demo has 12,000 invoices across 245 suppliers. Next, I plan to evaluate an anomaly model against the current rules and measure how many false alerts each produces.
+
+#FinTech #Python #SoftwareEngineering

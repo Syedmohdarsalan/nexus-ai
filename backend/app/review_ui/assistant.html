@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light">
+  <title>NEXUS assistant · NEXUS AI</title>
+  <link rel="stylesheet" href="/review-assets/review.css"><link rel="stylesheet" href="/review-assets/assistant.css">
+  <script type="module" src="/review-assets/assistant.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to assistant</a>
+  <header class="masthead"><div class="masthead-inner">
+    <a class="brand" href="/review" aria-label="NEXUS AI home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>NEXUS AI</a>
+    <span class="area">Finance operations</span>
+    <nav class="workspace-nav" aria-label="Workspace"><a href="/review">Review queue</a><a href="/risk-lab">Risk lab</a><a aria-current="page" href="/assistant">Assistant</a><a href="/support">Support</a><a href="/intake">Import CSV</a></nav>
+    <a id="nav-account" class="account-link" href="/account">Account</a>
+  </div></header>
+  <main id="main" class="workspace">
+    <div class="page-heading"><div><h1>NEXUS assistant</h1><p class="subtitle">Ask about invoice workflows, inspect a risk flag or compare simulated fees.</p></div></div>
+    <div class="assistant-layout">
+      <div class="assistant-main">
+        <section class="panel"><div class="panel-heading"><h2>Ask a question</h2><span id="engine-status" class="engine-status">Checking local model…</span></div>
+          <form id="assistant-form">
+            <div class="assistant-context"><label>Source<select id="assistant-scope"><option value="product">Product guidance</option><option value="demo">Synthetic demo</option></select></label>
+              <label id="invoice-input-label" hidden><span id="assistant-id-label">Invoice database ID</span> <span class="optional">Optional</span><input id="assistant-invoice" type="number" min="1" max="9007199254740991" step="1" inputmode="numeric"></label></div>
+            <label for="assistant-question">Question</label>
+            <textarea id="assistant-question" rows="3" minlength="3" maxlength="600" placeholder="Why was invoice NOR-2304 flagged?" required></textarea>
+            <div class="assistant-actions"><button id="assistant-submit" class="primary-button" type="submit">Ask assistant</button><span id="question-status" role="status"></span></div>
+          </form>
+        </section>
+        <section id="assistant-result" class="panel" aria-labelledby="answer-heading" hidden>
+          <div class="panel-heading"><h2 id="answer-heading" tabindex="-1">Answer</h2><span id="answer-mode" class="engine-status"></span></div>
+          <div class="answer-body"><p id="answered-question"></p><div id="assistant-answer"></div><div id="answer-sources"><h3>Sources</h3><ul id="source-list"></ul></div></div>
+        </section>
+      </div>
+      <aside class="panel assistant-prompts"><div class="panel-heading"><h2>Try a question</h2></div>
+        <button type="button" data-scope="demo" data-invoice="10">Why was NOR-2304 flagged?</button>
+        <button type="button" data-scope="demo" data-invoice="10">Which simulated fee is lowest for NOR-2304 with a 4-day deadline?</button>
+        <button type="button" data-scope="product">What happens to rejected CSV rows?</button>
+        <button type="button" data-scope="product">How do I open a support request?</button>
+        <button type="button" data-scope="workspace" id="workspace-prompt" hidden>How many invoices are in my workspace?</button>
+        <button type="button" data-scope="support" id="support-prompt" hidden>How many support tickets are open?</button>
+      </aside>
+    </div>
+    <noscript>Enable JavaScript to ask a question.</noscript>
+  </main>
+</body>
+</html>

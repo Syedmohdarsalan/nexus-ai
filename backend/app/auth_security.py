@@ -101,11 +101,11 @@ def lock_writes(db: Session):
         connection.exec_driver_sql("BEGIN IMMEDIATE")
 
 
-def reserve_login(db: Session, request: Request, username_key: str) -> list[tuple[str, int]]:
+def reserve_login(db: Session, request: Request, username_key: str, *, namespace: str = "") -> list[tuple[str, int]]:
     """Count the attempt before verification, across all workers. Persist only digests."""
     now = int(time.time())
     peer = request.client.host if request.client else "unknown"
-    limits = {digest("user:" + username_key): ACCOUNT_LIMIT, digest("peer:" + peer): PEER_LIMIT}
+    limits = {digest(namespace + "user:" + username_key): ACCOUNT_LIMIT, digest(namespace + "peer:" + peer): PEER_LIMIT}
     lock_writes(db)
     db.execute(delete(LoginThrottle).where(LoginThrottle.expires_at <= now))
     counters = {item.bucket: item for item in db.scalars(select(LoginThrottle).where(LoginThrottle.bucket.in_(limits)))}

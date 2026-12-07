@@ -8,7 +8,7 @@ export function safeNext(value) {
   if (!value || !value.startsWith("/") || value.startsWith("//")) return null;
   let url;
   try { url = new URL(value, location.origin); } catch { return null; }
-  if (url.origin !== location.origin || !["/review", "/intake"].includes(url.pathname)) return null;
+  if (url.origin !== location.origin || !["/review", "/intake", "/support", "/assistant", "/risk-lab"].includes(url.pathname)) return null;
   return url.pathname + url.search;
 }
 
@@ -76,6 +76,10 @@ document.addEventListener("visibilitychange", async () => {
 });
 
 export function syncNavigation(session, next) {
+  if (session.user?.role === "customer") {
+    for (const link of document.querySelectorAll('.workspace-nav a[href="/intake"]')) link.hidden = true;
+    for (const link of document.querySelectorAll('.workspace-nav a[href="/review"]')) link.href = "/review?source=demo";
+  }
   const account = document.getElementById("nav-account");
   if (!account) return;
   const label = session.authenticated ? "Account" : session.setup_required ? "Set up account" : "Sign in";

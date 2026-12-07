@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light">
+  <title>Risk lab · NEXUS AI</title>
+  <link rel="stylesheet" href="/review-assets/review.css"><link rel="stylesheet" href="/review-assets/risk-lab.css">
+  <script type="module" src="/review-assets/risk-lab.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to evaluation</a>
+<header class="masthead"><div class="masthead-inner">
+  <a class="brand" href="/review" aria-label="NEXUS AI home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>NEXUS AI</a><span class="area">Finance operations</span>
+  <nav class="workspace-nav" aria-label="Workspace"><a href="/review">Review queue</a><a href="/risk-lab" aria-current="page">Risk lab</a><a href="/assistant">Assistant</a><a href="/support">Support</a><a href="/intake">Import CSV</a></nav>
+  <a id="nav-account" class="account-link" href="/account">Account</a>
+</div></header>
+<main id="main" class="workspace lab">
+  <div class="page-heading"><div><h1>Risk lab</h1><p class="subtitle">How often do invoice alerts deserve a reviewer’s time?</p></div><a class="lab-download" href="/api/v1/evaluation" download="nexus-risk-evaluation.json">Download results ↓</a></div>
+  <p id="lab-status" role="status">Loading the evaluation…</p>
+  <div id="lab-results" hidden>
+    <div class="lab-grid">
+      <section class="lab-panel lab-cohort" aria-labelledby="sample-title"><h2 id="sample-title">Held-out invoices</h2><strong id="lab-total"></strong><p id="lab-anomalies"></p><hr><dl id="lab-splits"></dl></section>
+      <section class="lab-panel" aria-labelledby="compare-title"><div class="lab-panel-top"><h2 id="compare-title">Detection performance</h2><span>Synthetic evaluation</span></div><p class="lab-legend"><span>Invoice rules</span><span>Isolation Forest</span></p><div id="lab-bars"></div></section>
+    </div>
+    <section class="lab-panel lab-table" aria-labelledby="alerts-title"><h2 id="alerts-title">What the alerts contained</h2><table><caption class="sr-only">Counts for each method on the same held-out invoices</caption><thead><tr><th scope="col">Outcome</th><th scope="col">Invoice rules</th><th scope="col">Isolation Forest</th></tr></thead><tbody id="lab-counts"></tbody></table></section>
+    <section class="lab-panel lab-method"><h2>How to read this experiment</h2><p>Both methods saw the same held-out period. The forest learned from earlier invoices. Its alert threshold used a separate validation period and the rules’ alert rate. The final test labels were used for scoring.</p><p>These labels describe generated scenarios. The live queue still uses its documented rules. A reviewer decides whether to escalate an invoice.</p></section>
+  </div>
+  <footer class="workspace-footer"><a href="/review?source=demo">Explore the invoice queue →</a><a href="/docs">API reference</a></footer>
+</main>
+</body></html>

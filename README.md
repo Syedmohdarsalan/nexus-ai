@@ -1,6 +1,6 @@
 # NEXUS AI
 
-NEXUS AI is a local invoice intake and review application for one private team. Import a CSV, see which invoices need attention, and record a reviewer’s decision with the evidence available at the time. A separate read-only demo contains 12,000 synthetic invoices and works without an account.
+NEXUS AI is a local finance workspace for invoice review, customer support and a source-backed assistant. One employee team shares the private invoice collection. Customers have a separate, owner-scoped support inbox. The read-only presentation demo contains 12,000 synthetic invoices.
 
 ## Run locally
 
@@ -15,6 +15,36 @@ python -m venv .venv
 ```
 
 On macOS or Linux, use `.venv/bin/python` in place of the Windows executable. Run the migration command again after updating an existing checkout.
+
+## Assistant, support and risk lab
+
+[New customer](http://127.0.0.1:8000/account?mode=signup) · [Existing account](http://127.0.0.1:8000/account?mode=signin) · [Customer support](http://127.0.0.1:8000/support) · [NEXUS assistant](http://127.0.0.1:8000/assistant) · [Risk lab](http://127.0.0.1:8000/risk-lab)
+
+Customers can open and reply to their own tickets. Reviewers and administrators can respond and close or reopen cases. Employee viewers can inspect invoices. A customer can explore the synthetic demo and ask about the status of their own tickets. Employee account creation requires an administrator.
+
+In **Assistant**, choose **Why was NOR-2304 flagged?**, or ask which simulated provider qualifies with a four-day deadline. Each answer links to its source. Staff can choose the workspace source to inspect an authorized invoice by its database ID. The assistant computes financial facts in application code and uses a local model to select supporting evidence. Support questions use permitted statuses and counts. Ticket messages and subjects stay out of the model's evidence packet.
+
+### Run local inference
+
+The website works in evidence mode when the model worker is offline. To enable local inference on a new computer, download the official llama.cpp server for the platform and Qwen's Q4_K_M GGUF weights. From `backend`, start the model in a separate terminal with the paths to those two local files. The launcher binds the worker to loopback. [llama.cpp build b13033](https://github.com/ggml-org/llama.cpp/releases/tag/b13033) · [Qwen model weights](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF)
+
+```powershell
+.\.venv\Scripts\python.exe -m app.assistant_runtime --server "C:\models\llama-server.exe" --weights "C:\models\qwen2.5-0.5b-instruct-q4_k_m.gguf"
+```
+
+Open the assistant to see the selected answer mode, or inspect [local model status](http://127.0.0.1:8000/api/v1/assistant/status). Model binaries, personal accounts and private databases are installation-specific.
+
+### Evaluate risk models
+
+The **Risk lab** compares the invoice rules and a trained Isolation Forest on the same 2,400 held-out synthetic invoices. The model flagged 96 of the 117 injected anomalies and generated 174 false alerts. The rules flagged 47 and generated 209 false alerts. Both used the same alert budget in the earlier validation period. The operational queue continues to use the documented rules. [Reproduce the experiment](backend/evaluation/README.md)
+
+### Watch and teach the project
+
+- [Assistant, customer support and risk lab walkthrough](docs/showcase/assistant-support-risk-lab.mp4)
+- [Invoice intake, review history and payment simulation walkthrough](docs/showcase/invoice-review.mp4)
+- [Engineering and interview guide, PDF](docs/showcase/engineering-interview-guide.pdf)
+
+Next milestone: evaluate the model and assistant on independently labeled, de-identified pilot examples. Agree on review capacity, measure false alerts and misses, and test whether cited evidence answers each role's question before changing live decisions.
 
 ## Explore the demo
 

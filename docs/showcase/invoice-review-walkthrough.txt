@@ -1,0 +1,29 @@
+NEXUS AI | Walkthrough and milestones
+
+Try the read-only demo on the computer running the app
+
+1. Open http://127.0.0.1:8000/review?source=demo and select Northline Freight, invoice NOR-2304.
+2. Open Rule evidence. The invoice is USD 18,450 against a USD 10,000 review threshold and a USD 2,050 median across three earlier USD invoices. Both checks triggered, giving it high priority.
+3. Open Compare payment options. The deadline starts at three days. Choose one day, then three, then five. The modeled savings against Demo Express are USD 0.00, USD 55.50 and USD 95.79 respectively. All offers are fictional.
+
+Try the private workflow
+
+1. Open http://127.0.0.1:8000/account on the host computer. For the first account, choose your own administrator username and password. Administrators can create reviewers and viewers under Account.
+2. As an administrator or reviewer, open http://127.0.0.1:8000/intake and choose Use sample CSV. The file contains eight rows. Five pass. Three show corrective feedback for a duplicate, a negative amount and an unsupported currency.
+3. Choose Import valid invoices. With a fresh workspace it saves five invoices. Preview and import the same sample again to see five existing invoices skipped with their original IDs.
+4. Open Review queue, choose Flagged invoices, and select INV-105. On the sample’s first import, its INR 950,000 amount triggers one flag. Choose Escalate, enter a note and save the decision. The timeline records your signed-in account, time, note and the policy evidence used at that point.
+
+What works today
+
+• Invoice creation, validation, duplicate prevention, bulk preview and import.
+• Currency-specific amount checks and vendor-history comparisons with the underlying numbers visible.
+• A responsive review queue, recorded decisions, version checks and retry protection.
+• One private team workspace with administrator, reviewer and viewer permissions, revocable sessions and local private storage.
+• An independent presentation database with 12,000 synthetic invoices across 245 suppliers.
+• A payment-cost simulator that compares three fictional offers against a settlement deadline.
+
+What comes next
+
+The next proposed milestone is an offline comparison between the current rules and a trained anomaly model. Set aside labeled invoices before development, then report precision, recall and examples of false alerts. A later financial assistant can use the same invoice evidence and scenario results to explain individual cases. Real provider integration and public deployment are separate future work.
+
+For LinkedIn, attach the MP4 and paste the companion post. The 127.0.0.1 links open the app only on the computer where it is running.
