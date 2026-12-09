@@ -32,6 +32,11 @@ class StatusChange(BaseModel):
     status: TicketState
 
 
+def utc_now() -> str:
+    # The same fixed-width form as review decisions, so text order matches time order.
+    return datetime.now(timezone.utc).isoformat(timespec="microseconds")
+
+
 def support_user(request: Request, db: Session = Depends(get_db)) -> UserInfo:
     if request.method not in {"GET", "HEAD", "OPTIONS"}:
         require_csrf(request)
@@ -103,7 +108,7 @@ def create_ticket(payload: NewTicket, response: Response, user: UserInfo = Depen
             raise HTTPException(409, "This request ID was already used for another ticket.")
         response.status_code = 200
     else:
-        stamp = datetime.now(timezone.utc).isoformat()
+        stamp = utc_now()
         ticket = SupportTicket(customer_id=user.id, subject=payload.subject, status="open", request_id=str(payload.request_id),
                                created_at=stamp, updated_at=stamp)
         db.add(ticket)
@@ -127,7 +132,7 @@ def reply_to_ticket(ticket_id: int, payload: Reply, response: Response, user: Us
     elif ticket.status == "closed":
         raise HTTPException(409, "This ticket is closed.")
     else:
-        append_message(db, ticket, user, payload, datetime.now(timezone.utc).isoformat())
+        append_message(db, ticket, user, payload, utc_now())
     result = conversation(db, ticket, customer)
     db.commit()
     return result
@@ -141,7 +146,7 @@ def update_status(ticket_id: int, payload: StatusChange, user: UserInfo = Depend
         raise HTTPException(403, "Only support staff can change ticket status.")
     if ticket.status != payload.status:
         ticket.status = payload.status
-        ticket.updated_at = datetime.now(timezone.utc).isoformat()
+        ticket.updated_at = utc_now()
     result = conversation(db, ticket, customer)
     db.commit()
     return result

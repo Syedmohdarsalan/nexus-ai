@@ -13,7 +13,8 @@ from .demo_store import demo_detail, demo_queue
 from .models import Invoice, InvoiceReviewEvent
 from .review_decisions import ReviewState
 from .risk import RiskAssessment, RiskPriority, assess_invoice
-from .risk_history import VendorHistory, prior_amounts
+from .risk_cache import cached_assessments, latest_review_states
+from .risk_history import prior_amounts
 
 router = APIRouter(prefix="/api/v1", tags=["Invoice review"], dependencies=[Depends(require_live_reader)])
 Source = Literal["live", "demo"]
@@ -66,15 +67,11 @@ def invoice_risk(invoice_id: int, source: Source = "live", db: Session = Depends
 
 
 def live_assessments(db: Session, currency: Currency | None):
-    query = invoices_with_latest_review().order_by(Invoice.id)
-    if currency is not None:
-        query = query.where(Invoice.currency == currency)
-    history = VendorHistory()
-    for invoice, state, version in db.execute(query.execution_options(yield_per=256)):
-        if invoice.vendor_key is None:
-            assessment = assess_invoice(invoice, prior_amounts(db, invoice))
-        else:
-            assessment = history.assess_next(invoice)
+    states = latest_review_states(db)
+    for assessment in cached_assessments(db):
+        if currency is not None and assessment.currency != currency:
+            continue
+        state, version = states.get(assessment.invoice_id, ("open", 0))
         yield assessment, state, version
 
 

@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: nexus-ai
+    runtime: docker
+    plan: starter
+    healthCheckPath: /review
+    disk:
+      name: nexus-data
+      mountPath: /var/lib/nexus
+      sizeGB: 1

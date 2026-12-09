@@ -21,7 +21,7 @@ PRIORITIES = ("high", "review", "routine")
 def demo_path() -> Path:
     directory = os.getenv("NEXUS_DEMO_DIR")
     cache = os.getenv("LOCALAPPDATA") or os.getenv("XDG_CACHE_HOME") or Path.home() / ".cache"
-    root = Path(directory) if directory else Path(cache) / "NEXUS AI" / "demo"
+    root = Path(directory) if directory else Path(cache) / "NexusAI" / "demo"
     return root / f"demo-{DATA_VERSION}-policy-{POLICY_VERSION}.db"
 
 
@@ -96,6 +96,15 @@ def demo_detail(invoice_id):
     with closing(_connect()) as db:
         row = db.execute("SELECT assessment, state, version FROM demo_invoices WHERE id = ?", (invoice_id,)).fetchone()
         return _project(row) if row else None
+
+
+def demo_id_for_number(invoice_number):
+    """Find a demo invoice by its number, ignoring case and surrounding spaces."""
+    wanted = invoice_number.strip().casefold()
+    with closing(_connect()) as db:
+        row = db.execute("SELECT id FROM demo_invoices WHERE lower(json_extract(assessment, '$.invoice_number')) = ?",
+                         (wanted,)).fetchone()
+        return row["id"] if row else None
 
 
 def demo_history(invoice_id):

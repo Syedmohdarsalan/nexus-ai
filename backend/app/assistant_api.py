@@ -11,9 +11,12 @@ from .assistant_evidence import demo_summary, invoice_facts, product_facts, supp
 from .auth import require_authenticated, require_reader
 from .auth_security import require_csrf
 from .database import get_db
+from .demo_store import demo_id_for_number
 
 router = APIRouter(prefix="/api/v1/assistant", tags=["NEXUS assistant"])
 Scope = Literal["product", "demo", "workspace", "support"]
+# The demo invoice the walkthrough and suggested question use.
+SHOWCASE_INVOICE = "NOR-2304"
 
 
 class Question(BaseModel):
@@ -54,10 +57,11 @@ def ask(payload: Question, request: Request, db: Session = Depends(get_db)):
         raise HTTPException(422, "Select the demo or workspace context to inspect an invoice.")
     if payload.ticket_id is not None and scope != "support":
         raise HTTPException(422, "Select Support to inspect a ticket.")
-    if scope == "product" and re.search(r"\bNOR-2304\b", question, re.I):
-        scope, invoice_id = "demo", 10
-    if scope == "demo" and invoice_id is None and re.search(r"\bNOR-2304\b", question, re.I):
-        invoice_id = 10
+    showcase = re.search(rf"\b{re.escape(SHOWCASE_INVOICE)}\b", question, re.I)
+    if showcase and invoice_id is None and scope in ("product", "demo"):
+        found = demo_id_for_number(SHOWCASE_INVOICE)
+        if found is not None:
+            scope, invoice_id = "demo", found
     if scope == "support":
         user = require_authenticated(request, db)
         if user.role == "viewer":

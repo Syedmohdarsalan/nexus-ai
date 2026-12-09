@@ -14,7 +14,7 @@ from .auth_security import (
     require_local_setup, reserve_login, verify_password,
 )
 from .database import get_db
-from .models import UserAccount, UserSession
+from .models import AppSetting, UserAccount, UserSession
 
 
 router = APIRouter(prefix="/api/v1/auth", tags=["Accounts"])
@@ -63,6 +63,19 @@ class SessionInfo(BaseModel):
     authenticated: bool
     setup_required: bool
     user: UserInfo | None
+    signup_enabled: bool = True
+
+
+class WorkspaceSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    signup_enabled: bool = Field(strict=True)
+
+
+SIGNUP_SETTING = "customer_signup"
+
+
+def signup_enabled(db: Session) -> bool:
+    return db.scalar(select(AppSetting.value).where(AppSetting.key == SIGNUP_SETTING)) != "off"
 
 
 def _cookie_digest(request: Request) -> str | None:
@@ -134,7 +147,8 @@ def _start_session(db: Session, user: UserAccount, request: Request, response: R
         db.execute(delete(UserSession).where(UserSession.token_hash == previous))
     token = secrets.token_urlsafe(32)
     db.add(UserSession(token_hash=digest(token), user_id=user.id, expires_at=now + SESSION_SECONDS))
-    info = SessionInfo(authenticated=True, setup_required=False, user=UserInfo.model_validate(user))
+    info = SessionInfo(authenticated=True, setup_required=False, user=UserInfo.model_validate(user),
+                       signup_enabled=signup_enabled(db))
     db.commit()
     response.set_cookie(SESSION_COOKIE, token, max_age=SESSION_SECONDS, path="/", httponly=True,
                         secure=request.url.scheme == "https", samesite="strict")
@@ -145,7 +159,8 @@ def _start_session(db: Session, user: UserAccount, request: Request, response: R
 def session_status(request: Request, db: Session = Depends(get_db)):
     user = optional_user(request, db)
     setup_required = user is None and db.scalar(select(UserAccount.id).where(UserAccount.role == "admin").limit(1)) is None
-    return SessionInfo(authenticated=user is not None, setup_required=setup_required, user=user)
+    return SessionInfo(authenticated=user is not None, setup_required=setup_required, user=user,
+                       signup_enabled=signup_enabled(db))
 
 
 @router.post("/setup", response_model=SessionInfo, status_code=201, dependencies=[Depends(require_local_setup)])
@@ -164,11 +179,15 @@ def setup(payload: Credentials, request: Request, response: Response, db: Sessio
 
 @router.post("/signup", response_model=SessionInfo, status_code=201, dependencies=[Depends(require_csrf)])
 def customer_signup(payload: Credentials, request: Request, response: Response, db: Session = Depends(get_db)):
+    if not signup_enabled(db):
+        raise HTTPException(403, "Customer sign-up is turned off for this workspace. Ask an administrator for access.")
     key = payload.username.lower()
     # Public registrations have a separate peer budget from existing users' sign-ins.
     reserve_login(db, request, key, namespace="signup")
     password_hash = hash_password(payload.password.get_secret_value())
     lock_writes(db)
+    if not signup_enabled(db):
+        raise HTTPException(403, "Customer sign-up is turned off for this workspace. Ask an administrator for access.")
     if db.scalar(select(UserAccount.id).where(UserAccount.username_key == key)) is not None:
         raise HTTPException(409, "That username is in use.")
     user = UserAccount(username=payload.username, username_key=key, role="customer", enabled=True, password_hash=password_hash)
@@ -242,3 +261,20 @@ def change_user(user_id: int, payload: ChangeUser, db: Session = Depends(get_db)
     result = AdminUserInfo.model_validate(user)
     db.commit()
     return result
+
+
+@router.get("/settings", response_model=WorkspaceSettings, dependencies=[Depends(require_admin)])
+def read_settings(db: Session = Depends(get_db)):
+    return WorkspaceSettings(signup_enabled=signup_enabled(db))
+
+
+@router.patch("/settings", response_model=WorkspaceSettings, dependencies=[Depends(require_admin)])
+def change_settings(payload: WorkspaceSettings, db: Session = Depends(get_db)):
+    setting = db.get(AppSetting, SIGNUP_SETTING)
+    value = "on" if payload.signup_enabled else "off"
+    if setting is None:
+        db.add(AppSetting(key=SIGNUP_SETTING, value=value))
+    else:
+        setting.value = value
+    db.commit()
+    return payload

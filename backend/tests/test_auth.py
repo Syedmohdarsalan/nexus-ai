@@ -44,7 +44,7 @@ def store():
 
 def test_initial_session_and_private_account_directory(anonymous_client):
     client = anonymous_client
-    assert client.get(f"{AUTH}/session").json() == {"authenticated": False, "setup_required": True, "user": None}
+    assert client.get(f"{AUTH}/session").json() == {"authenticated": False, "setup_required": True, "user": None, "signup_enabled": True}
     assert client.get(f"{AUTH}/users").status_code == 401
     assert post(client, "users", {**credentials(), "role": "admin"}).status_code == 401
 
@@ -74,6 +74,7 @@ def test_login_rotates_cookie_and_logout_revokes_it_on_the_server(anonymous_clie
     assert response.status_code == 201
     assert response.json() == {
         "authenticated": True, "setup_required": False, "user": {"id": 1, "username": owner["username"], "role": "admin"},
+        "signup_enabled": True,
     }
     original = response.cookies[SESSION_COOKIE]
     cookie = response.headers["set-cookie"].lower()
@@ -159,10 +160,35 @@ def test_csrf_expiry_and_generic_login_failure(anonymous_client):
     assert blocked.status_code == 429 and int(blocked.headers["retry-after"]) > 0
     with store() as db:
         buckets = db.scalars(select(LoginThrottle.bucket)).all()
-        assert len(buckets) == 3 and all(len(key) == 64 and key.isalnum() for key in buckets)
+        assert len(buckets) == 5 and all(len(key) == 64 and key.isalnum() for key in buckets)
         db.execute(update(LoginThrottle).values(expires_at=0))
         db.commit()
     assert post(client, "login", owner).status_code == 200
+
+
+def test_wrong_passwords_from_one_address_do_not_lock_out_others(anonymous_client):
+    owner = credentials("Lockout.Owner")
+    assert post(anonymous_client, "setup", owner).status_code == 201
+    with TestClient(app, base_url=LOCAL, client=("127.0.0.9", 12401)) as attacker:
+        attacker.headers["X-Nexus-Request"] = "1"
+        codes = [post(attacker, "login", credentials(owner["username"])).status_code for _ in range(ACCOUNT_LIMIT + 1)]
+    assert codes[-1] == 429
+    with TestClient(app, base_url=LOCAL, client=("127.0.0.10", 12402)) as owner_browser:
+        owner_browser.headers["X-Nexus-Request"] = "1"
+        assert post(owner_browser, "login", owner).status_code == 200
+
+
+def test_administrator_can_turn_off_customer_signup(client):
+    assert client.get(f"{AUTH}/settings").json() == {"signup_enabled": True}
+    assert client.patch(f"{AUTH}/settings", json={"signup_enabled": False}).json() == {"signup_enabled": False}
+    assert client.get(f"{AUTH}/session").json()["signup_enabled"] is False
+    with TestClient(app, base_url=LOCAL, client=("127.0.0.1", 12403)) as visitor:
+        refused = post(visitor, "signup", credentials("New.Customer"))
+        assert refused.status_code == 403 and "turned off" in refused.json()["detail"]
+    assert client.patch(f"{AUTH}/settings", json={"signup_enabled": True}).json() == {"signup_enabled": True}
+    with TestClient(app, base_url=LOCAL, client=("127.0.0.1", 12404)) as visitor:
+        assert post(visitor, "signup", credentials("New.Customer")).status_code == 201
+        assert visitor.patch(f"{AUTH}/settings", json={"signup_enabled": False}, headers=CSRF).status_code == 403
 
 
 def test_password_length_errors_omit_secret(anonymous_client):
@@ -175,11 +201,11 @@ def test_password_length_errors_omit_secret(anonymous_client):
 def test_login_counters_remain_bounded_for_new_names(anonymous_client, monkeypatch):
     from app import auth_security
 
-    monkeypatch.setattr(auth_security, "MAX_BUCKETS", 2)
+    monkeypatch.setattr(auth_security, "MAX_BUCKETS", 3)
     assert post(anonymous_client, "login", credentials("Unknown.One")).status_code == 401
     assert post(anonymous_client, "login", credentials("Unknown.Two")).status_code == 429
     with store() as db:
-        assert db.scalar(select(func.count()).select_from(LoginThrottle)) == 2
+        assert db.scalar(select(func.count()).select_from(LoginThrottle)) == 3
 
 
 @pytest.fixture

@@ -1,13 +1,18 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <link rel="icon" href="/review-assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/review-assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/review-assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>Invoice review · NEXUS AI</title>
   <link rel="stylesheet" href="/review-assets/review.css">
-  <link rel="stylesheet" href="/review-assets/payment-scenario.css">
+  <link rel="stylesheet" href="/review-assets/payment-scenario.css"><link rel="stylesheet" href="/review-assets/motion.css">
   <script type="module" src="/review-assets/review.js"></script>
+  <script type="module" src="/review-assets/motion.js"></script>
+  <script src="/review-assets/motion-boot.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to invoice review</a>
@@ -31,9 +36,9 @@
     <section id="access-panel" class="panel access-panel" hidden><h2>Account access</h2><p></p><a class="state-action" href="/account">Continue</a></section>
 
     <section class="metrics" aria-label="Invoice counts by priority">
-      <button type="button" class="metric metric-high" data-priority="high" aria-pressed="false"><span class="metric-label"><i class="dot" aria-hidden="true"></i>High priority</span><strong id="count-high">—</strong><progress max="1" value="0" aria-hidden="true"></progress><small></small></button>
-      <button type="button" class="metric metric-review" data-priority="review" aria-pressed="false"><span class="metric-label"><i class="dot" aria-hidden="true"></i>Needs review</span><strong id="count-review">—</strong><progress max="1" value="0" aria-hidden="true"></progress><small></small></button>
-      <button type="button" class="metric metric-routine" data-priority="routine" aria-pressed="false"><span class="metric-label"><i class="dot" aria-hidden="true"></i>Routine</span><strong id="count-routine">—</strong><progress max="1" value="0" aria-hidden="true"></progress><small></small></button>
+      <button type="button" class="metric metric-high" data-priority="high" aria-pressed="false" disabled><span class="metric-label"><i class="dot" aria-hidden="true"></i>High priority</span><strong id="count-high">—</strong><progress max="1" value="0" aria-hidden="true"></progress><small></small></button>
+      <button type="button" class="metric metric-review" data-priority="review" aria-pressed="false" disabled><span class="metric-label"><i class="dot" aria-hidden="true"></i>Needs review</span><strong id="count-review">—</strong><progress max="1" value="0" aria-hidden="true"></progress><small></small></button>
+      <button type="button" class="metric metric-routine" data-priority="routine" aria-pressed="false" disabled><span class="metric-label"><i class="dot" aria-hidden="true"></i>Routine</span><strong id="count-routine">—</strong><progress max="1" value="0" aria-hidden="true"></progress><small></small></button>
     </section>
 
     <p id="save-notice" class="save-notice" role="status" hidden></p>

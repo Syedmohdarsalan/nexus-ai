@@ -1,0 +1,7 @@
+target-version = "py312"
+line-length = 140
+
+[lint]
+select = ["E", "F", "B", "UP"]
+# FastAPI declares dependencies with Depends() in argument defaults.
+ignore = ["E501", "B008", "UP017"]

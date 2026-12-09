@@ -3,6 +3,7 @@ import argparse
 import os
 from pathlib import Path
 import subprocess
+import sys
 
 from .assistant_local import MODEL_ALIAS
 
@@ -10,7 +11,8 @@ from .assistant_local import MODEL_ALIAS
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     cache = Path(os.getenv("LOCALAPPDATA", Path.home() / ".local" / "share")) / "NexusAI" / "assistant"
-    parser.add_argument("--server", type=Path, default=cache / "llama-b13033" / "llama-server.exe",
+    executable = "llama-server.exe" if sys.platform == "win32" else "llama-server"
+    parser.add_argument("--server", type=Path, default=cache / "llama-b13033" / executable,
                         help="Path to the llama.cpp server executable")
     parser.add_argument("--weights", type=Path, default=cache / "qwen2.5-0.5b-instruct-q4_k_m.gguf",
                         help="Path to Qwen2.5-0.5B-Instruct GGUF model weights")

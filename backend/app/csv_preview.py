@@ -136,7 +136,7 @@ def preview_invoices_csv(filename: str, content: bytes) -> CsvPreview:
             issues = [RowIssue(field=None, code="column_count", message=message)]
         else:
             try:
-                invoice = ValidCsvInvoice(row=row, **dict(zip(header, cells)))
+                invoice = ValidCsvInvoice(row=row, **dict(zip(header, cells, strict=True)))
             except ValidationError as exc:
                 issues = [
                     RowIssue(field=error["loc"][0], code=error["type"], message=error["msg"])

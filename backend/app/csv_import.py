@@ -44,7 +44,7 @@ def import_previewed_invoices(preview: CsvPreview, db: Session) -> CsvImportResu
                     "vendor_key": vendor_key,
                     "invoice_key": invoice_key,
                 }
-                for item, (vendor_key, invoice_key) in zip(batch, keys)
+                for item, (vendor_key, invoice_key) in zip(batch, keys, strict=True)
             ]
             # Let the unique constraint arbitrate concurrent imports before reading IDs.
             statement = insert(Invoice).values(values).on_conflict_do_nothing()
@@ -65,7 +65,7 @@ def import_previewed_invoices(preview: CsvPreview, db: Session) -> CsvImportResu
                     for vendor_key, invoice_key, invoice_id in db.execute(lookup)
                 }
 
-            for item, key in zip(batch, keys):
+            for item, key in zip(batch, keys, strict=True):
                 if key in new_ids:
                     target, invoice_id = imported, new_ids[key]
                 else:

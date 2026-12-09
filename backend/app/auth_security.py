@@ -19,7 +19,11 @@ _HASH_FORMAT = "scrypt$32768$8$3"
 _HASH_SLOTS = BoundedSemaphore(4)
 _DUMMY_HASH = f"{_HASH_FORMAT}${secrets.token_hex(16)}${secrets.token_hex(32)}"
 LOGIN_WINDOW = 300
+# Wrong passwords for one username from one address. Other addresses keep their own budget,
+# so a stranger cannot lock the real user out with a handful of guesses.
 ACCOUNT_LIMIT = 5
+# All addresses together for one username: still stops distributed guessing.
+ACCOUNT_TOTAL_LIMIT = 50
 PEER_LIMIT = 30
 MAX_BUCKETS = 4096
 
@@ -105,7 +109,11 @@ def reserve_login(db: Session, request: Request, username_key: str, *, namespace
     """Count the attempt before verification, across all workers. Persist only digests."""
     now = int(time.time())
     peer = request.client.host if request.client else "unknown"
-    limits = {digest(namespace + "user:" + username_key): ACCOUNT_LIMIT, digest(namespace + "peer:" + peer): PEER_LIMIT}
+    limits = {
+        digest(namespace + "user-peer:" + username_key + "\x00" + peer): ACCOUNT_LIMIT,
+        digest(namespace + "user:" + username_key): ACCOUNT_TOTAL_LIMIT,
+        digest(namespace + "peer:" + peer): PEER_LIMIT,
+    }
     lock_writes(db)
     db.execute(delete(LoginThrottle).where(LoginThrottle.expires_at <= now))
     counters = {item.bucket: item for item in db.scalars(select(LoginThrottle).where(LoginThrottle.bucket.in_(limits)))}
