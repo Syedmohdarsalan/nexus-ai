@@ -22,6 +22,9 @@ else:
             # their data backfill and the Alembic version update in one transaction.
             if is_sqlite and not connection.connection.driver_connection.in_transaction:
                 connection.exec_driver_sql("BEGIN IMMEDIATE")
+            elif engine.dialect.name == "postgresql":
+                # Several serverless instances may start at once; only one migrates.
+                connection.exec_driver_sql("SELECT pg_advisory_xact_lock(5133637)")
             context.run_migrations()
         if is_sqlite:
             connection.exec_driver_sql("PRAGMA foreign_keys = ON")

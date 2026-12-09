@@ -1,7 +1,8 @@
-"""Save validated CSV rows in one SQLite transaction."""
+"""Save validated CSV rows in one database transaction."""
 from pydantic import BaseModel
 from sqlalchemy import select, tuple_
-from sqlalchemy.dialects.sqlite import insert
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
 from .csv_preview import CsvPreview, RejectedInvoice
@@ -34,6 +35,7 @@ def import_previewed_invoices(preview: CsvPreview, db: Session) -> CsvImportResu
     imported: list[ImportedInvoiceRef] = []
     skipped: list[ImportedInvoiceRef] = []
     identity_columns = (Invoice.vendor_key, Invoice.invoice_key)
+    insert = pg_insert if db.get_bind().dialect.name == "postgresql" else sqlite_insert
     try:
         for start in range(0, len(preview.valid_invoices), BATCH_SIZE):
             batch = preview.valid_invoices[start:start + BATCH_SIZE]

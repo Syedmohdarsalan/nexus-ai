@@ -1,0 +1,20 @@
+[project]
+name = "nexus-ai"
+version = "0.4.0"
+description = "NEXUS AI invoice review"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi==0.165.2",
+    "starlette==1.10.0",
+    "python-multipart==0.0.34",
+    "uvicorn==0.48.0",
+    "SQLAlchemy==2.0.50",
+    "pydantic==2.13.5",
+    "alembic==1.18.4",
+    "httpx==0.28.1",
+    "anthropic==2.18.0",
+    "psycopg[binary]==3.3.2",
+]
+
+[tool.vercel]
+entrypoint = "index:app"

@@ -125,10 +125,16 @@ def _require_loopback(request: Request) -> None:
         raise HTTPException(403, "Open the application on localhost, or set NEXUS_SETUP_TOKEN on the server, to create the first administrator.")
 
 
+WRITE_LOCK_KEY = 0x4E5855  # "NXU": one app-wide writer lock, released at commit/rollback.
+
+
 def lock_writes(db: Session):
     connection = db.connection()
-    if connection.dialect.name == "sqlite" and not connection.connection.driver_connection.in_transaction:
-        connection.exec_driver_sql("BEGIN IMMEDIATE")
+    if connection.dialect.name == "sqlite":
+        if not connection.connection.driver_connection.in_transaction:
+            connection.exec_driver_sql("BEGIN IMMEDIATE")
+    elif connection.dialect.name == "postgresql":
+        connection.exec_driver_sql(f"SELECT pg_advisory_xact_lock({WRITE_LOCK_KEY})")
 
 
 def reserve_login(db: Session, request: Request, username_key: str, *, namespace: str = "") -> list[tuple[str, int]]:

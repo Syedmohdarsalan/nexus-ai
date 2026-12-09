@@ -32,3 +32,13 @@ The first admin can only be created from localhost, or with the server's setup c
 ## AI agent (optional)
 
 Set `ANTHROPIC_API_KEY` in the service's Environment to turn on the AI agent in the assistant. It uses read-only tools scoped to what the signed-in user may see, cites every fact, and falls back to evidence mode if the API is unreachable. `NEXUS_AGENT_MODEL` overrides the model (default `claude-opus-5-5`).
+
+## Vercel (with free Neon Postgres)
+
+Vercel runs the app as a serverless function, so data lives in Postgres instead of a SQLite file.
+
+1. vercel.com → **Add New → Project** → import `nexus-ai` from GitHub. Leave the framework as detected (FastAPI) and click **Deploy**. The first deploy fails until a database is connected; that's expected.
+2. In the project, open **Storage → Create Database → Neon (Postgres)** → connect it to this project. Vercel adds `DATABASE_URL` automatically.
+3. **Settings → Environment Variables**: add `NEXUS_SETUP_TOKEN` (16+ random characters). Optional: `ANTHROPIC_API_KEY` for the AI agent.
+4. **Deployments → Redeploy**. Tables are created automatically on first start.
+5. Open `/account` → **First administrator** and paste the setup code.
