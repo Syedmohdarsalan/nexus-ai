@@ -2,6 +2,7 @@
 import hashlib
 import hmac
 import ipaddress
+import os
 import secrets
 import time
 from threading import BoundedSemaphore
@@ -87,8 +88,33 @@ def _loopback(value: str) -> bool:
         return False
 
 
+def setup_token() -> str:
+    """NEXUS_SETUP_TOKEN lets the first administrator be created on a hosted server."""
+    return os.environ.get("NEXUS_SETUP_TOKEN", "").strip()
+
+
+def check_setup_access(request: Request, supplied: str | None) -> None:
+    """Allow first-admin setup from localhost, or remotely with the server's setup code."""
+    require_csrf(request)
+    expected = setup_token()
+    if expected and len(expected) >= 16 and supplied is not None:
+        if hmac.compare_digest(supplied.strip().encode(), expected.encode()):
+            return
+        raise HTTPException(403, "That setup code is not correct.")
+    try:
+        _require_loopback(request)
+    except HTTPException:
+        if expected:
+            raise HTTPException(403, "Enter the setup code from the server settings (NEXUS_SETUP_TOKEN).") from None
+        raise
+
+
 def require_local_setup(request: Request) -> None:
     require_csrf(request)
+    _require_loopback(request)
+
+
+def _require_loopback(request: Request) -> None:
     host = _origin(f"{request.scope['scheme']}://{request.headers['host']}")[1]
     forwarded = any(
         name in {"forwarded", "via", "x-real-ip"} or name.startswith("x-forwarded-")
@@ -96,7 +122,7 @@ def require_local_setup(request: Request) -> None:
     )
     if (not request.client or not _loopback(request.client.host) or
             not (host == "localhost" or _loopback(host)) or forwarded):
-        raise HTTPException(403, "Open the application directly on localhost to create the first administrator.")
+        raise HTTPException(403, "Open the application on localhost, or set NEXUS_SETUP_TOKEN on the server, to create the first administrator.")
 
 
 def lock_writes(db: Session):

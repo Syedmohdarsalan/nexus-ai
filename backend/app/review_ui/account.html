@@ -31,6 +31,8 @@
           <p id="setup-username-hint" class="field-hint" hidden>3–64 characters. Use letters, digits, periods, underscores or hyphens. Start with a letter or digit.</p>
           <label>Password<input id="auth-password" name="password" type="password" autocomplete="current-password" required aria-describedby="setup-password-hint"></label>
           <p id="setup-password-hint" class="field-hint" hidden>Use 15–128 characters.</p>
+          <label id="setup-code-row" hidden>Setup code<input id="auth-setup-code" name="setup_code" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="256" aria-describedby="setup-code-hint"></label>
+          <p id="setup-code-hint" class="field-hint" hidden>Find it in your host's environment settings as NEXUS_SETUP_TOKEN (Render: service → Environment).</p>
           <button id="auth-submit" class="primary-button" type="submit">Sign in</button>
           <p id="auth-status" class="form-status" role="status" aria-atomic="true"></p>
         </form>

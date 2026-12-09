@@ -8,3 +8,11 @@ services:
       name: nexus-data
       mountPath: /var/lib/nexus
       sizeGB: 1
+    envVars:
+      # One-time code for creating the first administrator on the hosted site.
+      # Render generates it; read it under the service's Environment tab.
+      - key: NEXUS_SETUP_TOKEN
+        generateValue: true
+      # Optional: turns on the Claude-powered AI agent in the assistant. Paste your key in Render.
+      - key: ANTHROPIC_API_KEY
+        sync: false

@@ -13,6 +13,7 @@ from .payment_scenarios import router as scenarios_router
 from .review_decisions import router as decisions_router
 from .risk_api import router as risk_router
 from .http_privacy import WorkspaceHTTP
+from .proxy_headers import TrustedProxy
 
 app = FastAPI(
     title="NEXUS AI",
@@ -20,6 +21,8 @@ app = FastAPI(
     version="0.3.0", docs_url=None, redoc_url=None,
 )
 app.add_middleware(WorkspaceHTTP)
+# Added last so it runs first: fixes scheme and client address before anything else.
+app.add_middleware(TrustedProxy)
 app.include_router(auth_router)
 app.include_router(assistant_router)
 app.include_router(support_router)
