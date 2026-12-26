@@ -17,9 +17,22 @@ from app.database import Base, get_db
 from app.main import app
 
 
+# Set NEXUS_TEST_POSTGRES to a postgres URL to run the API tests against Postgres.
+TEST_POSTGRES = os.getenv("NEXUS_TEST_POSTGRES")
+
+
+def _test_engine():
+    if TEST_POSTGRES:
+        from app.database import _normalise
+        engine = create_engine(_normalise(TEST_POSTGRES))
+        Base.metadata.drop_all(engine)
+        return engine
+    return create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+
+
 @pytest.fixture
 def anonymous_client():
-    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    engine = _test_engine()
     Base.metadata.create_all(engine)
 
     def test_db():

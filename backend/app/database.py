@@ -25,12 +25,22 @@ def _configure_sqlite(dbapi_connection, _record):
         cursor.close()
 
 
-DATABASE_URL = os.getenv("DATABASE_URL")
+def _normalise(url: str | None) -> str | None:
+    """Neon/Vercel give postgres:// URLs; SQLAlchemy needs the psycopg driver named."""
+    if url and url.startswith(("postgres://", "postgresql://")):
+        return "postgresql+psycopg://" + url.split("://", 1)[1]
+    return url
+
+
+DATABASE_URL = _normalise(os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL"))
 if not DATABASE_URL:
     db_path = private_database(Path(__file__).resolve().parents[1] / "nexus.db")
     DATABASE_URL = f"sqlite:///{db_path.as_posix()}"
-options = ({"connect_args": {"check_same_thread": False, "timeout": SQLITE_BUSY_SECONDS}}
-           if DATABASE_URL.startswith("sqlite") else {})
+if DATABASE_URL.startswith("sqlite"):
+    options = {"connect_args": {"check_same_thread": False, "timeout": SQLITE_BUSY_SECONDS}}
+else:
+    # Serverless: few connections per instance, drop dead ones, recycle before the pooler does.
+    options = {"pool_size": 2, "max_overflow": 3, "pool_pre_ping": True, "pool_recycle": 240}
 engine = create_engine(DATABASE_URL, **options)
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 

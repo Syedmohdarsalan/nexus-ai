@@ -1,0 +1,5 @@
+frontend/tests
+backend/tests
+docs/showcase
+*.db
+.env
