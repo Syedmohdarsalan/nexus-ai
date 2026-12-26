@@ -4,7 +4,7 @@ NEXUS AI is a local finance workspace for invoice review, customer support and a
 
 ## Run locally
 
-From the repository root, use Python 3.12 or 3.13 and PowerShell.
+From the repository root, use Python 3.12 or newer. The commands below use PowerShell.
 
 ```powershell
 cd backend
@@ -90,13 +90,28 @@ Two flags give **High priority**, one gives **Needs review** and zero gives **Ro
 - On first use of the default location, NEXUS AI copies an existing `backend/nexus.db` with SQLite's backup API and checks the copy. The original stays in place. Alembic upgrades the private copy and preserves existing invoice IDs and review history. Earlier decisions retain their historical reviewer names.
 - Passwords use salted scrypt hashes. The browser receives an eight-hour, HttpOnly, SameSite=Strict session cookie. The server stores a digest of the session token and revokes it on sign-out. Account role or access changes revoke that account's sessions. HTTPS responses mark the cookie Secure.
 - The browser sends `X-Nexus-Request: 1` with API writes. The server checks the header and validates the origin when supplied. Live invoice and decision requests require the appropriate session. The command above binds to loopback for local use. [Local API reference](http://127.0.0.1:8000/docs)
+- Repeated wrong passwords block that username only from the address that sent them (5 tries in 5 minutes), plus a higher limit of 50 across all addresses. Someone guessing your password cannot lock you out from your own machine.
+- Administrators can turn public customer sign-up off under **Account → Workspace settings**.
+- SQLite runs with foreign keys enforced, WAL journaling and a 15-second lock wait, so several people can use the workspace at once.
+
+### Serve across a network
+
+To reach the workspace from other machines, put it behind a TLS reverse proxy on the same host that forwards the original `Host` header, and let Uvicorn trust that proxy:
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips 127.0.0.1
+```
+
+The API then sees HTTPS requests and marks the session cookie Secure. Create the first administrator before exposing the server, because setup only works from a direct localhost connection.
 
 ## Verification and roadmap
 
-Run the backend tests from `backend`.
+Run the backend tests and the linter from `backend`. GitHub Actions runs the same checks, the migrations and the Chromium browser test on every push.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m pip install ruff
+.\.venv\Scripts\python.exe -m ruff check app evaluation tests
 ```
 
 Browser tests exercise the dashboard and CSV workflow at mobile and desktop widths. [Browser setup and checks](frontend/README.md) · [Implemented milestones and product roadmap](docs/phase-1.md)

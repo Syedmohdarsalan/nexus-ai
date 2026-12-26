@@ -9,6 +9,7 @@
   --focus: #176c81;
   --sans: "DM Sans", "Segoe UI", Arial, sans-serif;
   --mono: "IBM Plex Mono", Consolas, monospace;
+  --display: "Manrope", "DM Sans", "Segoe UI", Arial, sans-serif;
   font-family: var(--sans);
   color: var(--ink);
   background: var(--bg);
@@ -50,7 +51,7 @@ input:focus-visible, textarea:focus-visible, summary:focus-visible, [tabindex="-
 .workspace { padding-block: clamp(30px, 4vw, 58px) 50px; }
 .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
 h1, h2, h3, h4, p { margin: 0; }
-h1 { font-family: "Instrument Serif", Georgia, serif; font-size: clamp(40px, 4.6vw, 68px); font-weight: 500; letter-spacing: -.055em; line-height: 1.05; }
+h1 { font-family: var(--display); font-size: clamp(34px, 3.9vw, 56px); font-weight: 800; letter-spacing: -.04em; line-height: 1.08; }
 .subtitle { margin-top: 10px; font-size: 15px; color: var(--muted); line-height: 1.5; }
 .sources { border: 0; padding: 0; margin: 0; min-width: max-content; }
 .sources legend, .filters label { font-size: 12px; color: var(--muted); font-weight: 620; }
@@ -122,7 +123,7 @@ button:disabled { opacity: .45; cursor: default; }
 .detail { padding: 22px 20px; }
 .detail-empty { margin-block: 8px; }
 .detail-id { margin-bottom: 5px; color: var(--muted); font: 12px/1.4 var(--mono); overflow-wrap: anywhere; }
-.detail-vendor { font: 500 27px/1.13 "Instrument Serif", Georgia, serif; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.detail-vendor { font: 650 24px/1.2 var(--display); letter-spacing: -.035em; overflow-wrap: anywhere; }
 .detail-badge { margin-top: 10px; }
 .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 17px 12px; margin: 19px 0; padding-block: 16px; border-block: 1px solid var(--line); }
 .facts dt, .evidence dt { color: var(--muted); font-size: 12px; }
@@ -264,9 +265,4 @@ button:disabled { opacity: .45; cursor: default; }
   .workspace-nav a { font-size: clamp(11px,2.8vw,13px); min-height: 44px; }
 }
 @media (max-width:480px) { .metric small { font-size: 11px; } }
-@media (prefers-reduced-motion: no-preference) {
-  .panel, .lab-panel { animation: panel-appear .24s ease-out both; }
-  .metrics button { transition: transform .16s ease, box-shadow .16s ease; }
-  @keyframes panel-appear { from { opacity: .65; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-  @media (hover:hover) { .metrics button:hover:enabled { transform: translateY(-2px); box-shadow: 0 4px 14px #123c2b16; } }
-}
+/* Entrance animations, transitions and hover effects live in motion.css. */

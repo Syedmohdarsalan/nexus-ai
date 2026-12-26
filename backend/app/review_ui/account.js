@@ -125,6 +125,33 @@ async function loadTeam() {
   }
 }
 
+async function loadSettings() {
+  const toggle = field("signup-enabled");
+  const status = field("settings-status");
+  toggle.disabled = true;
+  try {
+    const response = await appRequest(authPath + "/settings");
+    if (!response.ok) throw new Error("Workspace settings could not be loaded.");
+    toggle.checked = (await response.json()).signup_enabled;
+    toggle.disabled = false;
+    feedback(status, "");
+  } catch (error) { feedback(status, error.message, true); }
+}
+
+field("signup-enabled").addEventListener("change", async () => {
+  const toggle = field("signup-enabled");
+  const wanted = toggle.checked;
+  toggle.disabled = true;
+  try {
+    const saved = await write("/settings", { signup_enabled: wanted }, "PATCH");
+    toggle.checked = saved.signup_enabled;
+    feedback(field("settings-status"), saved.signup_enabled ? "Customers can create accounts." : "Customer sign-up is off.");
+  } catch (error) {
+    toggle.checked = !wanted;
+    feedback(field("settings-status"), error.message || "The setting could not be saved.", true);
+  } finally { toggle.disabled = false; }
+});
+
 function display(session) {
   account = session;
   syncNavigation(session);
@@ -139,19 +166,23 @@ function display(session) {
     field("identity-role").textContent = roles[session.user.role];
     field("customer-support").hidden = session.user.role !== "customer";
     field("user-monogram").textContent = Array.from(session.user.username).slice(0, 2).join("").toUpperCase();
-    if (admin) loadTeam();
+    if (admin) { loadTeam(); loadSettings(); }
     return;
   }
   const params = new URLSearchParams(location.search);
   mode = params.get("mode") || (session.setup_required ? "setup" : "signin");
-  if (!["signup", "signin", "setup"].includes(mode) || (mode === "setup" && !session.setup_required)) mode = "signin";
+  const signupClosed = mode === "signup" && session.signup_enabled === false;
+  if (!["signup", "signin", "setup"].includes(mode) || (mode === "setup" && !session.setup_required) || signupClosed) mode = "signin";
+  field("auth-form").querySelector(".signup-closed")?.remove();
+  if (signupClosed) field("auth-form").append(el("p", "signup-closed", "New customer sign-up is turned off for this workspace. Ask an administrator to create your account."));
   const setup = mode === "setup";
   const signup = mode === "signup";
   field("account-title").textContent = setup ? "Set up your workspace" : signup ? "Create a customer account" : "Sign in";
   field("account-subtitle").textContent = setup ? "Create the first administrator account for this local workspace." :
     signup ? "Start a private support conversation and follow replies from the team." : "Use your existing customer or team account.";
   field("auth-title").textContent = setup ? "Administrator credentials" : signup ? "Customer credentials" : "Account credentials";
-  const choices = [["signin", "Existing account"], ["signup", "New customer"]];
+  const choices = [["signin", "Existing account"]];
+  if (session.signup_enabled !== false) choices.push(["signup", "New customer"]);
   if (session.setup_required) choices.push(["setup", "First administrator"]);
   field("auth-modes").replaceChildren(...choices.map(([value, title]) => {
     const link = el("a", "", title);

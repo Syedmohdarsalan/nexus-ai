@@ -1,3 +1,8 @@
+import os
+
+# Keep test runs away from the private database in the user's data folder.
+os.environ.setdefault("DATABASE_URL", "sqlite://")
+
 from contextlib import contextmanager
 from secrets import token_urlsafe
 from threading import Lock

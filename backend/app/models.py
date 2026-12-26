@@ -110,3 +110,10 @@ class SupportMessage(Base):
     body: Mapped[str] = mapped_column(String(4000))
     created_at: Mapped[str] = mapped_column(String(32))
     request_id: Mapped[str] = mapped_column(String(36))
+
+
+class AppSetting(Base):
+    """Installation-wide switches that administrators control."""
+    __tablename__ = "app_settings"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[str] = mapped_column(String(200))

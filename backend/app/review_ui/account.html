@@ -1,10 +1,15 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <link rel="icon" href="/review-assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/review-assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/review-assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light">
   <title>Account · NEXUS AI</title>
-  <link rel="stylesheet" href="/review-assets/review.css"><link rel="stylesheet" href="/review-assets/account.css">
+  <link rel="stylesheet" href="/review-assets/review.css"><link rel="stylesheet" href="/review-assets/account.css"><link rel="stylesheet" href="/review-assets/motion.css">
   <script type="module" src="/review-assets/account.js"></script>
+  <script type="module" src="/review-assets/motion.js"></script>
+  <script src="/review-assets/motion-boot.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to account</a>
@@ -60,6 +65,13 @@
           <label>Role<select id="team-role" name="role"><option value="viewer">Viewer</option><option value="reviewer">Reviewer</option><option value="admin">Administrator</option></select></label>
           <button id="team-submit" class="primary-button" type="submit">Create account</button>
           <p id="create-status" class="form-status" role="status" aria-atomic="true"></p>
+        </form>
+      </section>
+      <section class="panel settings-card" aria-labelledby="settings-title">
+        <div class="panel-heading"><h2 id="settings-title">Workspace settings</h2></div>
+        <form id="settings-form" class="account-form settings-form">
+          <label class="toggle"><input id="signup-enabled" type="checkbox" role="switch"><span class="toggle-track" aria-hidden="true"><span></span></span><span class="toggle-text">Allow new customers to sign up<small>When this is off, only an administrator can add accounts.</small></span></label>
+          <p id="settings-status" class="form-status" role="status" aria-atomic="true"></p>
         </form>
       </section>
     </div>

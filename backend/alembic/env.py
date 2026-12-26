@@ -11,6 +11,10 @@ if context.is_offline_mode():
 else:
     with engine.connect() as connection:
         is_sqlite = engine.dialect.name == "sqlite"
+        if is_sqlite:
+            # Batch migrations rebuild tables. Check references only after the schema change.
+            connection.exec_driver_sql("PRAGMA foreign_keys = OFF")
+            connection.commit()
         context.configure(connection=connection, target_metadata=target_metadata,
                           render_as_batch=is_sqlite, transactional_ddl=True)
         with context.begin_transaction():
@@ -19,3 +23,6 @@ else:
             if is_sqlite and not connection.connection.driver_connection.in_transaction:
                 connection.exec_driver_sql("BEGIN IMMEDIATE")
             context.run_migrations()
+        if is_sqlite:
+            connection.exec_driver_sql("PRAGMA foreign_keys = ON")
+            connection.commit()

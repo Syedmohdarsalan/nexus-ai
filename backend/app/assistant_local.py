@@ -43,7 +43,7 @@ def select_facts(question, facts):
         if not available():
             return None
         choices = list(range(1, len(facts) + 1))
-        evidence = [{"id": index, "statement": fact.text} for index, fact in zip(choices, facts)]
+        evidence = [{"id": index, "statement": fact.text} for index, fact in zip(choices, facts, strict=True)]
         schema = {"type": "object", "properties": {"ids": {"type": "array", "minItems": 1,
                   "maxItems": min(4, len(facts)), "items": {"type": "integer", "enum": choices}}},
                   "required": ["ids"], "additionalProperties": False}

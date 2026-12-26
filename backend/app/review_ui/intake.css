@@ -8,7 +8,7 @@
 .csv-mark { position: relative; width: 37px; height: 46px; display: grid; place-items: end center; padding-bottom: 6px; border: 1.5px solid #648368; border-radius: 3px; background: #f9fcf5; color: #365a3b; font: 700 11px/1.4 var(--mono); letter-spacing: .02em; }
 .csv-mark::before { content: ""; position: absolute; top: -2px; right: -2px; width: 13px; height: 13px; background: linear-gradient(45deg, #dce9d6 47%, #648368 48%, #648368 54%, #f1f5ed 55%); border-left: 1px solid #648368; border-bottom: 1px solid #648368; }
 .drop-copy { min-width: 0; }
-.drop-copy h3 { font: 500 clamp(21px, 2.1vw, 28px)/1.2 "Instrument Serif", Georgia, serif; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.drop-copy h3 { font: 650 clamp(19px, 1.9vw, 25px)/1.25 var(--display); letter-spacing: -.03em; overflow-wrap: anywhere; }
 .drop-copy p, #report-caption, .intake-status { color: var(--muted); font-size: 13px; line-height: 1.5; }
 .drop-copy p, #report-caption { margin-top: 6px; overflow-wrap: anywhere; }
 .drop-actions { justify-content: center; }
