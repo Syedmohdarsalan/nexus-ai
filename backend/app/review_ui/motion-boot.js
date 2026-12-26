@@ -1,8 +1,13 @@
 // Runs before first paint. A cross-page transition can be skipped when a page
 // redirects itself during load; that is expected, so keep it out of the error log.
 (() => {
-  // Opening intro on every page load (skipped for automated browsers).
-  if (!navigator.webdriver) document.documentElement.classList.add("kx-intro");
+  // Opening intro once per visit: the first page of a browser tab session only.
+  // Moving between tabs/pages after that uses the quick page transition instead.
+  let seen = false;
+  try { seen = sessionStorage.getItem("nexus-intro-seen") === "1"; sessionStorage.setItem("nexus-intro-seen", "1"); }
+  catch { seen = false; }
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!navigator.webdriver && !seen && !reduced) document.documentElement.classList.add("kx-intro");
 
   const quiet = (transition) => {
     if (!transition) return;

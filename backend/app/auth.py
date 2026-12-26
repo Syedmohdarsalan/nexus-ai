@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from .auth_security import (
     digest, hash_password, lock_writes, refund_successful_login, require_csrf,
-    require_local_setup, reserve_login, verify_password,
+    check_setup_access, reserve_login, setup_token, verify_password,
 )
 from .database import get_db
 from .models import AppSetting, UserAccount, UserSession
@@ -30,6 +30,10 @@ class Credentials(BaseModel):
     model_config = ConfigDict(extra="forbid")
     username: Username
     password: SecretStr = Field(min_length=15, max_length=128)
+
+
+class SetupCredentials(Credentials):
+    setup_code: SecretStr | None = Field(default=None, max_length=256)
 
 
 class NewUser(Credentials):
@@ -64,6 +68,7 @@ class SessionInfo(BaseModel):
     setup_required: bool
     user: UserInfo | None
     signup_enabled: bool = True
+    setup_code_required: bool = False
 
 
 class WorkspaceSettings(BaseModel):
@@ -160,11 +165,15 @@ def session_status(request: Request, db: Session = Depends(get_db)):
     user = optional_user(request, db)
     setup_required = user is None and db.scalar(select(UserAccount.id).where(UserAccount.role == "admin").limit(1)) is None
     return SessionInfo(authenticated=user is not None, setup_required=setup_required, user=user,
-                       signup_enabled=signup_enabled(db))
+                       signup_enabled=signup_enabled(db), setup_code_required=setup_required and bool(setup_token()))
 
 
-@router.post("/setup", response_model=SessionInfo, status_code=201, dependencies=[Depends(require_local_setup)])
-def setup(payload: Credentials, request: Request, response: Response, db: Session = Depends(get_db)):
+@router.post("/setup", response_model=SessionInfo, status_code=201)
+def setup(payload: SetupCredentials, request: Request, response: Response, db: Session = Depends(get_db)):
+    code = payload.setup_code.get_secret_value() if payload.setup_code else None
+    # Wrong setup codes count against the same throttle as passwords.
+    reservations = reserve_login(db, request, "setup", namespace="setup") if code is not None else []
+    check_setup_access(request, code)
     lock_writes(db)
     if db.scalar(select(UserAccount.id).where(UserAccount.role == "admin").limit(1)) is not None:
         raise HTTPException(409, "This installation already has an administrator.")
@@ -174,6 +183,7 @@ def setup(payload: Credentials, request: Request, response: Response, db: Sessio
                        enabled=True, password_hash=hash_password(payload.password.get_secret_value()))
     db.add(user)
     db.flush()
+    refund_successful_login(db, reservations)
     return _start_session(db, user, request, response)
 
 

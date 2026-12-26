@@ -27,7 +27,7 @@ function changeContext() {
 
 function render(result, asked) {
   byId("answered-question").textContent = asked;
-  byId("answer-mode").textContent = result.mode === "local_model" ? "Local model · source-backed" : "Evidence lookup";
+  byId("answer-mode").textContent = result.mode === "agent" ? "AI agent · cited from NEXUS data" : result.mode === "local_model" ? "Local model · source-backed" : "Evidence lookup";
   byId("assistant-answer").replaceChildren(...result.answer.split(/\n\n/).map((paragraph) => {
     const p = document.createElement("p");
     p.textContent = paragraph;
@@ -103,7 +103,7 @@ try {
     byId("support-prompt").hidden = false;
   }
   const state = response.ok ? await response.json() : null;
-  byId("engine-status").textContent = state?.available ? "Local model ready" : "Evidence lookup ready";
+  byId("engine-status").textContent = state?.engine === "agent" ? "AI agent ready" : state?.available ? "Local model ready" : "Evidence lookup ready";
 } catch {
   byId("engine-status").textContent = "Service unavailable";
 }

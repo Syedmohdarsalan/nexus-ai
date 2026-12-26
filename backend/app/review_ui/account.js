@@ -198,6 +198,12 @@ function display(session) {
   field("auth-password").minLength = mode !== "signin" ? 15 : 1;
   field("auth-password").maxLength = 128;
   field("setup-username-hint").hidden = field("setup-password-hint").hidden = mode === "signin";
+  const needsCode = setup && session.setup_code_required === true;
+  field("setup-code-row").hidden = field("setup-code-hint").hidden = !needsCode;
+  field("auth-setup-code").required = needsCode;
+  if (setup) field("account-subtitle").textContent = needsCode ?
+    "Create the first administrator. You need the setup code from the server settings." :
+    "Create the first administrator account for this local workspace.";
 }
 
 field("auth-form").addEventListener("submit", async (event) => {
@@ -207,11 +213,13 @@ field("auth-form").addEventListener("submit", async (event) => {
   const name = field("auth-username");
   if (mode !== "signin" && !validName(name)) return;
   const payload = { username: name.value.trim(), password: field("auth-password").value };
+  if (mode === "setup" && !field("setup-code-row").hidden) payload.setup_code = field("auth-setup-code").value;
   busy(form, true);
   feedback(field("auth-status"), mode !== "signin" ? "Creating the account…" : "Signing in…");
   try {
     const session = await write(mode === "signin" ? "/login" : "/" + mode, payload);
     field("auth-password").value = "";
+    field("auth-setup-code").value = "";
     accountChanged();
     const next = safeNext(new URLSearchParams(location.search).get("next"));
     if (next || session.user.role === "customer") { location.replace(accountDestination(session, next)); return; }

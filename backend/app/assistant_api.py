@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
-from . import assistant_local
+from . import assistant_agent, assistant_local
 from .assistant_evidence import demo_summary, invoice_facts, product_facts, support_facts, workspace_summary
 from .auth import require_authenticated, require_reader
 from .auth_security import require_csrf
@@ -36,7 +36,7 @@ class Source(BaseModel):
 class Answer(BaseModel):
     scope: Scope
     answer: str
-    mode: Literal["local_model", "evidence"]
+    mode: Literal["agent", "local_model", "evidence"]
     model: str | None
     sources: list[Source]
 
@@ -44,7 +44,9 @@ class Answer(BaseModel):
 @router.get("/status")
 def status():
     ready = assistant_local.available()
-    return {"available": ready, "model": assistant_local.MODEL_NAME if ready else None,
+    if assistant_agent.enabled():
+        return {"available": True, "model": "Claude", "engine": "agent", "fallback": "evidence", "local_only": False}
+    return {"available": ready, "model": assistant_local.MODEL_NAME if ready else None, "engine": "local" if ready else "evidence",
             "fallback": "evidence", "local_only": True}
 
 
@@ -62,6 +64,7 @@ def ask(payload: Question, request: Request, db: Session = Depends(get_db)):
         found = demo_id_for_number(SHOWCASE_INVOICE)
         if found is not None:
             scope, invoice_id = "demo", found
+    user = None
     if scope == "support":
         user = require_authenticated(request, db)
         if user.role == "viewer":
@@ -77,6 +80,22 @@ def ask(payload: Question, request: Request, db: Session = Depends(get_db)):
         facts = workspace_summary(db)
     else:
         facts = product_facts(question)
+
+    if assistant_agent.enabled():
+        tools = assistant_agent.build_tools(
+            product=product_facts,
+            demo=demo_summary if scope in ("product", "demo") else None,
+            workspace=(lambda: workspace_summary(db)) if scope == "workspace" else None,
+            invoice=(lambda days: invoice_facts(invoice_id, scope, db, question + " payment", days))
+            if invoice_id is not None else None,
+            support=(lambda: support_facts(db, user, payload.ticket_id)) if scope == "support" else None,
+        )
+        result = assistant_agent.answer(question, tools)
+        if result is not None:
+            text, cited = result
+            sources = list(dict.fromkeys((fact.title, fact.url) for fact in cited))
+            return Answer(scope=scope, answer=text, mode="agent", model=assistant_agent.MODEL,
+                          sources=[Source(title=title, url=url) for title, url in sources])
 
     selected = assistant_local.select_facts(question, facts)
     # Preserve the primary answer even if a small model selects only supporting detail.

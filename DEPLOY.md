@@ -20,3 +20,15 @@ Mount a volume at `/var/lib/nexus` so the database survives restarts. Put the ap
 - Migrations run automatically on start.
 - `--proxy-headers` is on so sign-in works behind the host's HTTPS proxy.
 - The local AI assistant model is optional and not included; the assistant falls back to evidence lookup.
+
+## First administrator on a hosted server
+
+The first admin can only be created from localhost, or with the server's setup code:
+
+1. In Render, open the service → **Environment**. Copy `NEXUS_SETUP_TOKEN` (add one yourself, at least 16 random characters, if it isn't there) and save.
+2. Open `/account` on the live site, choose **First administrator**, and paste the code into **Setup code**.
+3. Once the admin exists, the setup form disappears. You can delete `NEXUS_SETUP_TOKEN` afterwards.
+
+## AI agent (optional)
+
+Set `ANTHROPIC_API_KEY` in the service's Environment to turn on the AI agent in the assistant. It uses read-only tools scoped to what the signed-in user may see, cites every fact, and falls back to evidence mode if the API is unreachable. `NEXUS_AGENT_MODEL` overrides the model (default `claude-opus-5-5`).

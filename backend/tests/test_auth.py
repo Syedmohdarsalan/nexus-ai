@@ -44,7 +44,7 @@ def store():
 
 def test_initial_session_and_private_account_directory(anonymous_client):
     client = anonymous_client
-    assert client.get(f"{AUTH}/session").json() == {"authenticated": False, "setup_required": True, "user": None, "signup_enabled": True}
+    assert client.get(f"{AUTH}/session").json() == {"authenticated": False, "setup_required": True, "user": None, "signup_enabled": True, "setup_code_required": False}
     assert client.get(f"{AUTH}/users").status_code == 401
     assert post(client, "users", {**credentials(), "role": "admin"}).status_code == 401
 
@@ -74,7 +74,7 @@ def test_login_rotates_cookie_and_logout_revokes_it_on_the_server(anonymous_clie
     assert response.status_code == 201
     assert response.json() == {
         "authenticated": True, "setup_required": False, "user": {"id": 1, "username": owner["username"], "role": "admin"},
-        "signup_enabled": True,
+        "signup_enabled": True, "setup_code_required": False,
     }
     original = response.cookies[SESSION_COOKIE]
     cookie = response.headers["set-cookie"].lower()
@@ -274,3 +274,34 @@ def test_concurrent_first_owner_and_last_admin_changes(migrated_auth_db):
         assert db.scalar(select(func.count()).select_from(UserAccount).where(
             UserAccount.enabled.is_(True), UserAccount.role == "admin",
         )) == 1
+
+
+SETUP_CODE = "a-long-random-setup-code-0123456789"
+
+
+@pytest.mark.parametrize("peer", ["192.0.2.1"])
+def test_remote_setup_with_server_setup_code(anonymous_client, peer, monkeypatch):
+    monkeypatch.setenv("NEXUS_SETUP_TOKEN", SETUP_CODE)
+    remote_url = "https://nexus.example.com"
+    with TestClient(app, base_url=remote_url, client=(peer, 12345)) as remote:
+        assert remote.get(f"{AUTH}/session").json()["setup_code_required"] is True
+        headers = {**CSRF, "Origin": remote_url}
+        assert remote.post(f"{AUTH}/setup", json=credentials(), headers=headers).status_code == 403
+        wrong = {**credentials(), "setup_code": "wrong-code-wrong-code"}
+        assert remote.post(f"{AUTH}/setup", json=wrong, headers=headers).status_code == 403
+        good = {**credentials(), "setup_code": SETUP_CODE}
+        response = remote.post(f"{AUTH}/setup", json=good, headers=headers)
+        assert response.status_code == 201
+        assert response.json()["user"]["role"] == "admin"
+        assert remote.post(f"{AUTH}/setup", json={**credentials("Second.Owner"), "setup_code": SETUP_CODE},
+                           headers=headers).status_code == 409
+
+
+def test_setup_code_attempts_are_throttled(anonymous_client, monkeypatch):
+    monkeypatch.setenv("NEXUS_SETUP_TOKEN", SETUP_CODE)
+    remote_url = "https://nexus.example.com"
+    with TestClient(app, base_url=remote_url, client=("192.0.2.9", 1)) as remote:
+        headers = {**CSRF, "Origin": remote_url}
+        codes = [remote.post(f"{AUTH}/setup", json={**credentials(), "setup_code": "x" * 20}, headers=headers).status_code
+                 for _ in range(ACCOUNT_LIMIT + 1)]
+        assert codes[-1] == 429
